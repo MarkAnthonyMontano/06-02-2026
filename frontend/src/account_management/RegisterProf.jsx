@@ -449,8 +449,8 @@ const RegisterProf = () => {
 
 
 
-  const handleExportCSV = () => {
-    const headers = ["Person ID", "Full Name", "Email", "Role", "Status"];
+  const handleExportCSV = async () => {
+    const headers = ["Employee ID", "Full Name", "Email", "Role", "Status"];
     const rows = currentProfessors.map((p) => [
       p.employee_id,
       `${p.fname} ${p.mname || ""} ${p.lname}`,
@@ -463,7 +463,22 @@ const RegisterProf = () => {
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.setAttribute("download", "professors.csv");
+    const fileName = "professors.csv";
+
+    try {
+      await axios.post(
+        `${API_BASE_URL}/faculty/professors/export-audit`,
+        {
+          exported_count: currentProfessors.length,
+          file_name: fileName,
+        },
+        permissionHeaders,
+      );
+    } catch (err) {
+      console.error("Professor export audit failed:", err);
+    }
+
+    link.setAttribute("download", fileName);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -670,48 +685,159 @@ const RegisterProf = () => {
   };
 
   const [selectedFile, setSelectedFile] = useState(null);
+  const [importedCredentials, setImportedCredentials] = useState([]);
+  const [openImportResultDialog, setOpenImportResultDialog] = useState(false);
 
   const handleFileSelect = (e) => {
-    setSelectedFile(e.target.files[0]);
+    setSelectedFile(e.target.files?.[0] || null);
+  };
+
+  const normalizeImportHeader = (value) =>
+    String(value ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+
+  const getImportCell = (row, headerMap, headerNames, fallbackIndexes = []) => {
+    for (const headerName of headerNames) {
+      const index = headerMap[normalizeImportHeader(headerName)];
+      if (index !== undefined && row[index] !== undefined && String(row[index]).trim() !== "") {
+        return String(row[index]).trim();
+      }
+    }
+
+    for (const index of fallbackIndexes) {
+      if (row[index] !== undefined && String(row[index]).trim() !== "") {
+        return String(row[index]).trim();
+      }
+    }
+
+    return "";
+  };
+
+  const parseImportedFullName = (fullName) => {
+    const text = String(fullName || "").trim();
+    if (!text) return { firstName: "", middleName: "", lastName: "" };
+
+    if (text.includes(",")) {
+      const [lastName = "", rest = ""] = text.split(",").map((part) => part.trim());
+      const parts = rest.split(/\s+/).filter(Boolean);
+      return {
+        firstName: parts.shift() || "",
+        middleName: parts.join(" "),
+        lastName,
+      };
+    }
+
+    const parts = text.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) {
+      return { firstName: parts[0], middleName: "", lastName: "" };
+    }
+
+    return {
+      firstName: parts.shift() || "",
+      middleName: parts.length > 1 ? parts.slice(0, -1).join(" ") : "",
+      lastName: parts.pop() || "",
+    };
   };
 
   const handleImportClick = async () => {
     if (!selectedFile) {
-      alert("Please select a file first");
+      setSnackbarMessage("Please select a file first");
+      setSnackbarSeverity("warning");
+      setOpenSnackbar(true);
       return;
     }
 
-    const data = await selectedFile.arrayBuffer();
+    if (!canCreate) {
+      setSnackbarMessage("You do not have permission to import professors.");
+      setSnackbarSeverity("error");
+      setOpenSnackbar(true);
+      return;
+    }
 
-    const workbook = XLSX.read(data);
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    try {
+      const data = await selectedFile.arrayBuffer();
 
-    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      const workbook = XLSX.read(data);
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
 
-    const professors = rows
-      .slice(1)
-      .map((row) => ({
-        employeeNumber: row[0]?.toString().trim(),
-        firstName: row[1]?.trim(),
-        middleName: row[2]?.trim() || "",
-        lastName: row[3]?.trim(),
-        email: row[5]?.trim(),
-      }))
-      .filter((prof) => {
-        if (!prof.employeeNumber && !prof.firstName && !prof.lastName && !prof.email) return false;
-        if (!prof.email) return false;
-        return true;
-      });
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+      const headerRow = rows[0] || [];
+      const headerMap = headerRow.reduce((acc, header, index) => {
+        const key = normalizeImportHeader(header);
+        if (key) acc[key] = index;
+        return acc;
+      }, {});
 
-    console.log("FINAL DATA:", professors);
+      const professors = rows
+        .slice(1)
+        .map((row) => {
+          const fullName = getImportCell(row, headerMap, ["Full Name", "Name"], [1]);
+          const parsedName = parseImportedFullName(fullName);
+          const hasSplitNameHeaders =
+            headerMap[normalizeImportHeader("First Name")] !== undefined ||
+            headerMap[normalizeImportHeader("Last Name")] !== undefined ||
+            headerMap[normalizeImportHeader("Surname")] !== undefined;
+          const fallbackNameIndexes = hasSplitNameHeaders ? [1, 2, 3] : [];
 
-    const res = await axios.post(`${API_BASE_URL}/faculty/import_professors`, {
-      professors,
-    }, permissionHeaders);
+          return {
+            employeeNumber: getImportCell(
+              row,
+              headerMap,
+              ["Employee ID", "Employee Number", "Employee No", "Person ID"],
+              [0],
+            ),
+            firstName:
+              getImportCell(row, headerMap, ["First Name", "Firstname", "Given Name"], fallbackNameIndexes.slice(0, 1)) ||
+              parsedName.firstName,
+            middleName:
+              getImportCell(row, headerMap, ["Middle Name", "Middlename"], fallbackNameIndexes.slice(1, 2)) ||
+              parsedName.middleName,
+            lastName:
+              getImportCell(row, headerMap, ["Last Name", "Lastname", "Surname"], fallbackNameIndexes.slice(2, 3)) ||
+              parsedName.lastName,
+            email: getImportCell(row, headerMap, ["Email", "Email Address"], [4, 5]),
+            departmentId: getImportCell(row, headerMap, ["Department ID", "Department"], []),
+            departmentCode: getImportCell(row, headerMap, ["Department Code"], []),
+            departmentName: getImportCell(row, headerMap, ["Department Name"], []),
+          };
+        })
+        .filter((prof) => prof.employeeNumber || prof.firstName || prof.lastName || prof.email);
 
-    console.log(res.data);
+      if (professors.length === 0) {
+        setSnackbarMessage("No professor rows were found in the selected file.");
+        setSnackbarSeverity("warning");
+        setOpenSnackbar(true);
+        return;
+      }
 
-    fetchProfessors();
+      const res = await axios.post(`${API_BASE_URL}/faculty/import_professors`, {
+        professors,
+      }, permissionHeaders);
+
+      const importedCount = Number(res.data?.importedCount || 0);
+      const skippedCount = Number(res.data?.skippedCount || 0);
+      const generatedCredentials = Array.isArray(res.data?.imported) ? res.data.imported : [];
+      setSnackbarMessage(
+        `Imported ${importedCount} professor(s). Skipped ${skippedCount}. Temporary passwords were generated.`,
+      );
+      setSnackbarSeverity(importedCount > 0 ? "success" : "warning");
+      setOpenSnackbar(true);
+      setImportedCredentials(generatedCredentials);
+      setOpenImportResultDialog(generatedCredentials.length > 0);
+      setSelectedFile(null);
+      fetchProfessors();
+    } catch (err) {
+      console.error("Import professors failed:", err);
+      setSnackbarMessage(
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        "Failed to import professors.",
+      );
+      setSnackbarSeverity("error");
+      setOpenSnackbar(true);
+    }
   };
 
 
@@ -1442,6 +1568,12 @@ const RegisterProf = () => {
             </Box>
           )}
 
+          {editData && !form.password && (
+            <Typography variant="body2" color="text.secondary" mt={2}>
+              Current passwords are encrypted and cannot be viewed. Generate a new password here to reset it for this faculty account.
+            </Typography>
+          )}
+
           <FormControl fullWidth margin="dense" sx={{ mt: 3 }}>
             <InputLabel>Department</InputLabel>
             <Select
@@ -1608,6 +1740,47 @@ const RegisterProf = () => {
             startIcon={<DeleteIcon />}
           >
             Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={openImportResultDialog}
+        onClose={() => setOpenImportResultDialog(false)}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle sx={{ backgroundColor: settings?.header_color || "#1976d2", color: "#fff" }}>
+          Imported Faculty Temporary Passwords
+        </DialogTitle>
+        <DialogContent sx={{ pt: 3 }}>
+          <TableContainer component={Paper} sx={{ mt: 1 }}>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Employee ID</TableCell>
+                  <TableCell>Email</TableCell>
+                  <TableCell>Temporary Password</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {importedCredentials.map((credential) => (
+                  <TableRow key={`${credential.employee_id}-${credential.email}`}>
+                    <TableCell>{credential.employee_id}</TableCell>
+                    <TableCell>{credential.email}</TableCell>
+                    <TableCell>{credential.password}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant="contained"
+            onClick={() => setOpenImportResultDialog(false)}
+          >
+            Done
           </Button>
         </DialogActions>
       </Dialog>

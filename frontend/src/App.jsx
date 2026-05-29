@@ -410,7 +410,23 @@ function App() {
 
   useEffect(() => {
     fetchSettings();
-    const handleStorageChange = () => fetchSettings();
+    const handleStorageChange = (event) => {
+      if (event.key !== "app_settings_cache" || !event.newValue) return;
+
+      try {
+        const parsed = JSON.parse(event.newValue);
+        setSettings({
+          ...parsed,
+          branches:
+            typeof parsed.branches === "string"
+              ? JSON.parse(parsed.branches)
+              : parsed.branches || [],
+        });
+        setSettingsReady(true);
+      } catch (error) {
+        console.error("Error reading cached settings update:", error);
+      }
+    };
     window.addEventListener("storage", handleStorageChange);
     return () => window.removeEventListener("storage", handleStorageChange);
   }, []);

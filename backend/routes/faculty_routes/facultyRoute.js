@@ -6,7 +6,7 @@ const path = require("path");
 const fs = require("fs");
 
 const { db, db3 } = require("../database/database");
-const { CanDelete } = require("../../middleware/pagePermissions");
+const { CanCreate, CanDelete } = require("../../middleware/pagePermissions");
 const { insertAuditLogEnrollment } = require("../../utils/auditLogger");
 
 require("dotenv").config();
@@ -70,6 +70,17 @@ const insertFacultyAuditLog = async ({ req, action, message, severity = "INFO" }
   });
 };
 
+const generateTemporaryPassword = (length = 10) => {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  let password = "";
+  for (let i = 0; i < length; i += 1) {
+    password += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return password;
+};
+
+const normalizeImportText = (value) => String(value ?? "").trim();
+
 router.post("/update_faculty", upload.single("profile_picture"), async (req, res) => {
   const { employee_id } = req.body;
 
@@ -109,6 +120,29 @@ router.post("/update_faculty", upload.single("profile_picture"), async (req, res
   } catch (err) {
     console.error("Upload error:", err);
     res.status(500).send("Failed to upload image.");
+  }
+});
+
+router.post("/professors/export-audit", async (req, res) => {
+  const exportedCount = Number(req.body?.exported_count || 0);
+  const fileName = normalizeImportText(req.body?.file_name) || "professors.csv";
+
+  try {
+    const { actorId, actorRole } = getAuditActor(req);
+    const roleLabel = formatAuditActorRole(actorRole);
+    await insertFacultyAuditLog({
+      req,
+      action: "PROFESSOR_ACCOUNT_EXPORT",
+      message: `${roleLabel} (${actorId}) exported ${exportedCount} professor account record(s) to ${fileName}.`,
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Failed to insert professor export audit log:", err);
+    res.status(500).json({
+      success: false,
+      message: "Failed to insert export audit log",
+    });
   }
 });
 
@@ -505,7 +539,7 @@ router.delete("/delete_prof/:id", CanDelete, async (req, res) => {
 });
 
 
-router.post("/import_professors", async (req, res) => {
+router.post("/import_professors", CanCreate, async (req, res) => {
   const { professors } = req.body;
 
   let conn;
@@ -526,32 +560,70 @@ router.post("/import_professors", async (req, res) => {
       `SELECT email, employee_id FROM prof_table`
     );
 
-    const existingEmails = new Set(existingRows.map(e => e.email));
-    const existingEmpIds = new Set(existingRows.map(e => e.employee_id));
+    const existingEmails = new Set(
+      existingRows
+        .map((e) => normalizeImportText(e.email).toLowerCase())
+        .filter(Boolean)
+    );
+    const existingEmpIds = new Set(
+      existingRows
+        .map((e) => normalizeImportText(e.employee_id).toLowerCase())
+        .filter(Boolean)
+    );
+
+    const [departmentRows] = await conn.query(
+      `SELECT dprtmnt_id, dprtmnt_code, dprtmnt_name FROM dprtmnt_table`
+    );
+    const departmentByKey = new Map();
+    departmentRows.forEach((department) => {
+      [
+        department.dprtmnt_id,
+        department.dprtmnt_code,
+        department.dprtmnt_name,
+      ].forEach((value) => {
+        const key = normalizeImportText(value).toLowerCase();
+        if (key) departmentByKey.set(key, department.dprtmnt_id);
+      });
+    });
 
     const values = [];
     const imported = [];
     const skipped = [];
 
     for (const prof of professors) {
-      const employee_id = prof.employeeNumber?.toString().trim();
-      const fname = prof.firstName?.trim();
-      const mname = prof.middleName?.trim() || "";
-      const lname = prof.lastName?.trim();
-      const email = prof.email?.trim();
+      const employee_id = normalizeImportText(prof.employeeNumber || prof.employee_id);
+      const fname = normalizeImportText(prof.firstName || prof.fname);
+      const mname = normalizeImportText(prof.middleName || prof.mname);
+      const lname = normalizeImportText(prof.lastName || prof.lname);
+      const email = normalizeImportText(prof.email);
+      const departmentKey = normalizeImportText(
+        prof.departmentId || prof.dprtmnt_id || prof.departmentCode || prof.departmentName
+      ).toLowerCase();
+      const dprtmnt_id = departmentKey ? departmentByKey.get(departmentKey) : null;
+      const employeeKey = employee_id.toLowerCase();
+      const emailKey = email.toLowerCase();
 
       if (!employee_id || !fname || !lname || !email) {
         skipped.push({ employee_id, email, reason: "Missing fields" });
         continue;
       }
 
-      if (existingEmails.has(email) || existingEmpIds.has(employee_id)) {
+      if (existingEmails.has(emailKey) || existingEmpIds.has(employeeKey)) {
         skipped.push({ employee_id, email, reason: "Duplicate" });
         continue;
       }
 
-      // ⚡ NO BCRYPT (FAST) — plain password muna
-      const defaultPassword = lname.toUpperCase();
+      if (departmentKey && !dprtmnt_id) {
+        skipped.push({
+          employee_id,
+          email,
+          reason: `Department not found: ${departmentKey}`,
+        });
+        continue;
+      }
+
+      const temporaryPassword = generateTemporaryPassword();
+      const hashedPassword = await bcrypt.hash(temporaryPassword, 10);
 
       values.push([
         employee_id,
@@ -559,13 +631,13 @@ router.post("/import_professors", async (req, res) => {
         mname,
         lname,
         email,
-        defaultPassword, // ⚡ NO HASH muna
+        hashedPassword,
         1,
         "faculty",
         0
       ]);
 
-      imported.push({ employee_id, email });
+      imported.push({ employee_id, email, password: temporaryPassword, dprtmnt_id });
     }
 
     // ✅ STEP 2: BULK INSERT (VERY FAST)
@@ -576,6 +648,29 @@ router.post("/import_professors", async (req, res) => {
         VALUES ?`,
         [values]
       );
+
+      const importedEmployeeIds = imported.map((prof) => prof.employee_id);
+      const [insertedProfessors] = await conn.query(
+        `SELECT prof_id, employee_id FROM prof_table WHERE employee_id IN (?)`,
+        [importedEmployeeIds]
+      );
+      const professorIdByEmployeeId = new Map(
+        insertedProfessors.map((prof) => [prof.employee_id, prof.prof_id])
+      );
+      const departmentValues = imported
+        .filter((prof) => prof.dprtmnt_id)
+        .map((prof) => [
+          prof.dprtmnt_id,
+          professorIdByEmployeeId.get(prof.employee_id),
+        ])
+        .filter(([, profId]) => profId);
+
+      if (departmentValues.length > 0) {
+        await conn.query(
+          `INSERT INTO dprtmnt_profs_table (dprtmnt_id, prof_id) VALUES ?`,
+          [departmentValues]
+        );
+      }
     }
 
     await conn.commit();

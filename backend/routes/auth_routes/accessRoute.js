@@ -55,14 +55,55 @@ const insertAccessAuditLog = async ({ req, action, message }) => {
   });
 };
 
+const normalizeAccessPermissions = (accessPage) => {
+  if (!Array.isArray(accessPage)) return null;
+
+  return accessPage
+    .map((entry) => {
+      if (typeof entry === "number" || typeof entry === "string") {
+        const pageId = Number(entry);
+        return Number.isInteger(pageId)
+          ? {
+            page_id: pageId,
+            page_privilege: 1,
+            can_create: 0,
+            can_edit: 0,
+            can_delete: 0,
+          }
+          : null;
+      }
+
+      if (!entry || typeof entry !== "object") return null;
+
+      const pageId = Number(entry.page_id ?? entry.pageId ?? entry.id);
+      if (!Number.isInteger(pageId)) return null;
+
+      return {
+        page_id: pageId,
+        page_privilege: Number(entry.page_privilege ?? entry.access ?? 1) === 1 ? 1 : 0,
+        can_create: Number(entry.can_create) === 1 ? 1 : 0,
+        can_edit: Number(entry.can_edit) === 1 ? 1 : 0,
+        can_delete: Number(entry.can_delete) === 1 ? 1 : 0,
+      };
+    })
+    .filter(Boolean);
+};
+
 router.post("/access", CanCreate, async (req, res) => {
   const { access_description, access_page } = req.body;
+  const normalizedPermissions = normalizeAccessPermissions(access_page);
+
+  if (!access_description || !normalizedPermissions) {
+    return res
+      .status(400)
+      .json({ error: "access_description and access_page are required" });
+  }
 
   try {
 
     await db3.query(
       "INSERT INTO access_table (access_description, access_page) VALUES (?, ?)",
-      [access_description, JSON.stringify(access_page)]
+      [access_description, JSON.stringify(normalizedPermissions)]
     );
 
     const { actorId, actorRole } = getAuditActor(req);
@@ -121,8 +162,9 @@ router.get("/access_level/:employee_id", async (req, res) => {
 router.put("/access/:access_id", CanEdit, async (req, res) => {
   const { access_id } = req.params;
   const { access_description, access_page } = req.body;
+  const normalizedPermissions = normalizeAccessPermissions(access_page);
 
-  if (!access_description || !Array.isArray(access_page)) {
+  if (!access_description || !normalizedPermissions) {
     return res
       .status(400)
       .json({ error: "access_description and access_page are required" });
@@ -137,7 +179,7 @@ router.put("/access/:access_id", CanEdit, async (req, res) => {
 
     const [result] = await conn.query(
       "UPDATE access_table SET access_description = ?, access_page = ? WHERE access_id = ?",
-      [access_description, JSON.stringify(access_page), access_id]
+      [access_description, JSON.stringify(normalizedPermissions), access_id]
     );
 
     if (result.affectedRows === 0) {
@@ -159,7 +201,7 @@ router.put("/access/:access_id", CanEdit, async (req, res) => {
         employeeIds,
       ]);
 
-      const pagePermissions = access_page.filter(
+      const pagePermissions = normalizedPermissions.filter(
         (permission) => Number(permission.page_privilege ?? permission.access ?? 1) === 1
       );
 

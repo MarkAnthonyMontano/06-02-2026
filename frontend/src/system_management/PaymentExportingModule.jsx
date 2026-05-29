@@ -70,6 +70,10 @@ const PaymentExportingModule = () => {
     const [companyName, setCompanyName] = useState("");
     const [shortTerm, setShortTerm] = useState("");
     const [campusAddress, setCampusAddress] = useState("");
+    const [branches, setBranches] = useState([
+        { id: 1, branch: "Manila" },
+        { id: 2, branch: "Cavite" },
+    ]);
 
     // 🔹 Authentication and access states
     const [userID, setUserID] = useState("");
@@ -113,6 +117,28 @@ const PaymentExportingModule = () => {
         if (settings.company_name) setCompanyName(settings.company_name);
         if (settings.short_term) setShortTerm(settings.short_term);
         if (settings.campus_address) setCampusAddress(settings.campus_address);
+
+        if (settings?.branches) {
+            try {
+                const parsedBranches =
+                    typeof settings.branches === "string"
+                        ? JSON.parse(settings.branches)
+                        : settings.branches;
+                const safeBranches = Array.isArray(parsedBranches) ? parsedBranches : [];
+
+                if (!safeBranches.length) return;
+
+                setBranches(safeBranches);
+                setCampusFilter((currentBranch) => {
+                    const branchExists = safeBranches.some(
+                        (branch) => String(branch.id) === String(currentBranch)
+                    );
+                    return branchExists ? currentBranch : safeBranches[0].id;
+                });
+            } catch (err) {
+                console.error("Failed to parse branches:", err);
+            }
+        }
 
     }, [settings]);
 
@@ -328,7 +354,7 @@ const PaymentExportingModule = () => {
 
         return {
             "No.": index + 1,
-            "Campus": row.campus_name,
+            "Branch": row.campus_name,
             "Student No.": row.student_number,
             "LRN": row.learner_reference_number,
             "Last Name": row.last_name,
@@ -504,9 +530,16 @@ const PaymentExportingModule = () => {
                             <Select
                                 value={campusFilter}
                                 onChange={(e) => setCampusFilter(e.target.value)}
+                                displayEmpty
                             >
-                                <MenuItem value={1}>Manila</MenuItem>
-                                <MenuItem value={2}>Cavite</MenuItem>
+                                <MenuItem value="" disabled>
+                                    Select Branch
+                                </MenuItem>
+                                {branches.map((branch) => (
+                                    <MenuItem key={branch.id} value={branch.id}>
+                                        {branch.branch}
+                                    </MenuItem>
+                                ))}
                             </Select>
                         </FormControl>
                     </Grid>

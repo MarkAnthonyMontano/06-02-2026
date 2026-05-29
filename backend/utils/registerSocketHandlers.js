@@ -11,7 +11,9 @@ const getConfiguredSenderAccounts = () =>
   ].filter((account) => account.user && account.pass);
 
 const normalizeSenderEmail = (senderEmail) =>
-  String(senderEmail || "").trim().toLowerCase();
+  String(senderEmail || "")
+    .trim()
+    .toLowerCase();
 
 const getSenderAccountForEmail = (senderEmail) => {
   const normalizedSenderEmail = normalizeSenderEmail(senderEmail);
@@ -130,7 +132,7 @@ module.exports = function registerSocketHandlers({
         // GET SCHOOL SHORT TERM
         // =========================
         const [company] = await db.query(
-          "SELECT short_term FROM company_settings WHERE id = 1"
+          "SELECT short_term FROM company_settings WHERE id = 1",
         );
 
         const shortTerm = company?.[0]?.short_term || "Institution";
@@ -146,9 +148,8 @@ module.exports = function registerSocketHandlers({
        WHERE ua.email = ?
          AND a.applicant_number = ?
          AND p.birthOfDate = ?`,
-          [email, applicant_number, birthdate]
+          [email, applicant_number, birthdate],
         );
-
 
         // Applicant not found
         if (rows.length === 0) {
@@ -167,7 +168,7 @@ module.exports = function registerSocketHandlers({
           const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
           return Array.from({ length: 8 }, () =>
-            chars.charAt(Math.floor(Math.random() * chars.length))
+            chars.charAt(Math.floor(Math.random() * chars.length)),
           ).join("");
         };
 
@@ -183,7 +184,7 @@ module.exports = function registerSocketHandlers({
         // =========================
         await db.query(
           "UPDATE user_accounts SET password = ? WHERE email = ?",
-          [hashedPassword, email]
+          [hashedPassword, email],
         );
 
         // =========================
@@ -234,7 +235,6 @@ ${shortTerm} Information System
           success: true,
           message: `Password has been reset successfully. The user has been notified via email.`,
         });
-
       } catch (error) {
         console.error("Forgot Password Applicant Error:", error);
 
@@ -248,9 +248,6 @@ ${shortTerm} Information System
     });
     // ---------------- Registrar: Reset Password ----------------
     // FORGOT PASSWORD (handles student, registrar, faculty)
-
-
-
 
     app.get("/api/exam/:personId", async (req, res) => {
       try {
@@ -276,7 +273,7 @@ ${shortTerm} Information System
 
       WHERE er.person_id = ?
       ORDER BY er.id, s.id`,
-          [personId]
+          [personId],
         );
 
         res.json(rows);
@@ -381,7 +378,9 @@ ${shortTerm} Information System
         res.json(rows);
       } catch (err) {
         console.error(" Error fetching proctor applicants:", err);
-        res.status(500).json({ error: "Failed to fetch applicants for proctor" });
+        res
+          .status(500)
+          .json({ error: "Failed to fetch applicants for proctor" });
       }
     });
 
@@ -432,7 +431,9 @@ WHERE proctor LIKE ?
         res.json(results);
       } catch (err) {
         console.error(" Error fetching proctor applicants:", err);
-        res.status(500).json({ error: "Failed to fetch applicants for proctor" });
+        res
+          .status(500)
+          .json({ error: "Failed to fetch applicants for proctor" });
       }
     });
 
@@ -562,7 +563,8 @@ WHERE proctor LIKE ?
         }
 
         const person_data = rows[0];
-        const { emailAddress, first_name, middle_name, last_name } = person_data;
+        const { emailAddress, first_name, middle_name, last_name } =
+          person_data;
         const student_number = `${new Date().getFullYear()}${String(person_id).padStart(5, "0")}`;
         const tempPassword = Math.random().toString(36).slice(-8).toUpperCase();
         const hashedPassword = await bcrypt.hash(tempPassword, 10);
@@ -571,7 +573,11 @@ WHERE proctor LIKE ?
         // Copy applicant 1x1 image to student 1x1 folder during student-number assignment.
         if (person_data.profile_img) {
           try {
-            const applicantDir = path.join(__dirname, "uploads", "Applicant1by1");
+            const applicantDir = path.join(
+              __dirname,
+              "uploads",
+              "Applicant1by1",
+            );
             const studentDir = path.join(__dirname, "uploads", "Student1by1");
             const uploadRootDir = path.join(__dirname, "uploads");
 
@@ -1003,7 +1009,7 @@ WHERE proctor LIKE ?
     const generateTempPassword = () => {
       const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
       return Array.from({ length: 8 }, () =>
-        chars.charAt(Math.floor(Math.random() * chars.length))
+        chars.charAt(Math.floor(Math.random() * chars.length)),
       ).join("");
     };
 
@@ -1012,7 +1018,7 @@ WHERE proctor LIKE ?
       const hashedPassword = await bcrypt.hash(newPassword, 10);
 
       const [company] = await db.query(
-        "SELECT short_term FROM company_settings WHERE id = 1"
+        "SELECT short_term FROM company_settings WHERE id = 1",
       );
       const shortTerm = company?.[0]?.short_term || "Institution";
 
@@ -1025,14 +1031,14 @@ WHERE proctor LIKE ?
        JOIN student_numbering_table snt 
          ON ua.person_id = snt.person_id
        WHERE ua.email = ? AND snt.student_number = ? AND ua.role = 'student'`,
-        [email, identifier]
+        [email, identifier],
       );
 
       if (studentCheck.length > 0) {
-        await db3.query(
-          "UPDATE user_accounts SET password = ? WHERE id = ?",
-          [hashedPassword, studentCheck[0].id]
-        );
+        await db3.query("UPDATE user_accounts SET password = ? WHERE id = ?", [
+          hashedPassword,
+          studentCheck[0].id,
+        ]);
 
         await sendResetEmail(email, newPassword, shortTerm);
         await insertForgotPasswordAuditLog({ outcome: "SUCCESS" });
@@ -1049,7 +1055,7 @@ WHERE proctor LIKE ?
         `UPDATE user_accounts 
        SET password = ? 
        WHERE email = ? AND employee_id = ? AND role = 'registrar'`,
-        [hashedPassword, email, identifier]
+        [hashedPassword, email, identifier],
       );
 
       if (registrarResult.affectedRows > 0) {
@@ -1068,7 +1074,7 @@ WHERE proctor LIKE ?
         `UPDATE prof_table 
        SET password = ? 
        WHERE email = ? AND employee_id = ? AND role = 'faculty'`,
-        [hashedPassword, email, identifier]
+        [hashedPassword, email, identifier],
       );
 
       if (facultyResult.affectedRows > 0) {
@@ -1087,7 +1093,6 @@ WHERE proctor LIKE ?
       return res.status(404).json({
         message: `${shortTerm} account not found. Check your credentials.`,
       });
-
     } catch (err) {
       console.error("Forgot password error:", err);
       await insertForgotPasswordAuditLog({ outcome: "FAILED" });
@@ -1172,7 +1177,6 @@ WHERE proctor LIKE ?
 
   app.get("/api/interview/not-emailed-applicants", async (req, res) => {
     try {
-
       // ✅ subjects (dynamic)
       const [subjects] = await db.query(`
       SELECT id, name, max_score
@@ -1250,19 +1254,18 @@ WHERE proctor LIKE ?
     `);
 
       // ✅ merge dynamic subject scores into each applicant
-      const formatted = rows.map(row => {
-
+      const formatted = rows.map((row) => {
         const scores = {};
 
         // initialize all subjects
-        subjects.forEach(sub => {
+        subjects.forEach((sub) => {
           scores[sub.id] = 0;
         });
 
         // fill actual scores
         details
-          .filter(d => d.exam_result_id === row.exam_result_id)
-          .forEach(d => {
+          .filter((d) => d.exam_result_id === row.exam_result_id)
+          .forEach((d) => {
             scores[d.subject_id] = Number(d.score);
           });
 
@@ -1271,12 +1274,11 @@ WHERE proctor LIKE ?
 
         const maxTotal = subjects.reduce(
           (sum, s) => sum + Number(s.max_score || 0),
-          0
+          0,
         );
 
         const percentage =
-          row.percentage ??
-          (maxTotal > 0 ? (total / maxTotal) * 100 : 0);
+          row.percentage ?? (maxTotal > 0 ? (total / maxTotal) * 100 : 0);
 
         const final_rating =
           row.final_rating ??
@@ -1297,9 +1299,8 @@ WHERE proctor LIKE ?
 
       res.json({
         subjects,
-        data: formatted
+        data: formatted,
       });
-
     } catch (err) {
       console.error("Error fetching interview applicants:", err);
       res.status(500).json({ error: "Failed to fetch interview applicants" });
@@ -1368,7 +1369,9 @@ WHERE proctor LIKE ?
         });
       }
 
-      res.json({ message: "Applicant removed from exam schedule successfully." });
+      res.json({
+        message: "Applicant removed from exam schedule successfully.",
+      });
     } catch (error) {
       console.error(error);
       res.status(500).json({ message: "Server error" });
@@ -1391,7 +1394,9 @@ WHERE proctor LIKE ?
         [applicant_id],
       );
 
-      res.json({ message: "Applicant interview schedule removed successfully." });
+      res.json({
+        message: "Applicant interview schedule removed successfully.",
+      });
     } catch (error) {
       console.error(error);
       res.status(500).json({ message: "Server error" });
@@ -1670,8 +1675,11 @@ WHERE proctor LIKE ?
             }
           }
 
-          const safeActor = audit_actor_id || actor?.employee_id || user_person_id || "unknown";
-          const roleLabel = formatAuditActorRole(audit_actor_role || actor?.role);
+          const safeActor =
+            audit_actor_id || actor?.employee_id || user_person_id || "unknown";
+          const roleLabel = formatAuditActorRole(
+            audit_actor_role || actor?.role,
+          );
           const scheduleLabel = await getInterviewScheduleLabel(schedule_id);
           const sentList = sent.length > 0 ? sent.join(", ") : "None";
           const failedNote =
@@ -1739,114 +1747,118 @@ WHERE proctor LIKE ?
     console.log(" Socket.IO client connected");
 
     // ENTRANCE EXAM
-    socket.on("update_schedule", async ({
-      schedule_id,
-      applicant_numbers,
-      audit_actor_id,
-      audit_actor_role,
-    }) => {
-      try {
-        console.log(schedule_id);
-        if (
-          !schedule_id ||
-          !applicant_numbers ||
-          applicant_numbers.length === 0
-        ) {
-          return socket.emit("update_schedule_result", {
-            success: false,
-            error: "Schedule ID and applicants required.",
-          });
-        }
+    socket.on(
+      "update_schedule",
+      async ({
+        schedule_id,
+        applicant_numbers,
+        audit_actor_id,
+        audit_actor_role,
+      }) => {
+        try {
+          console.log(schedule_id);
+          if (
+            !schedule_id ||
+            !applicant_numbers ||
+            applicant_numbers.length === 0
+          ) {
+            return socket.emit("update_schedule_result", {
+              success: false,
+              error: "Schedule ID and applicants required.",
+            });
+          }
 
-        //  Get room quota
-        const [[scheduleInfo]] = await db.query(
-          `SELECT room_quota FROM entrance_exam_schedule WHERE schedule_id = ?`,
-          [schedule_id],
-        );
-        if (!scheduleInfo) {
-          return socket.emit("update_schedule_result", {
-            success: false,
-            error: "Schedule not found.",
-          });
-        }
-        const roomQuota = scheduleInfo.room_quota;
+          //  Get room quota
+          const [[scheduleInfo]] = await db.query(
+            `SELECT room_quota FROM entrance_exam_schedule WHERE schedule_id = ?`,
+            [schedule_id],
+          );
+          if (!scheduleInfo) {
+            return socket.emit("update_schedule_result", {
+              success: false,
+              error: "Schedule not found.",
+            });
+          }
+          const roomQuota = scheduleInfo.room_quota;
 
-        //  Count how many are already assigned
-        const [[{ currentCount }]] = await db.query(
-          `SELECT COUNT(*) AS currentCount FROM exam_applicants WHERE schedule_id = ?`,
-          [schedule_id],
-        );
-
-        // If total would exceed quota, reject
-        if (currentCount + applicant_numbers.length > roomQuota) {
-          return socket.emit("update_schedule_result", {
-            success: false,
-            error: `Room quota exceeded! Capacity: ${roomQuota}, Currently Assigned: ${currentCount}, Trying to add: ${applicant_numbers.length}.`,
-          });
-        }
-
-        const assigned = [];
-        const updated = [];
-        const skipped = [];
-
-        for (const applicant_number of applicant_numbers) {
-          const [check] = await db.query(
-            `SELECT * FROM exam_applicants WHERE applicant_id = ?`,
-            [applicant_number],
+          //  Count how many are already assigned
+          const [[{ currentCount }]] = await db.query(
+            `SELECT COUNT(*) AS currentCount FROM exam_applicants WHERE schedule_id = ?`,
+            [schedule_id],
           );
 
-          if (check.length > 0) {
-            if (check[0].schedule_id === schedule_id) {
-              skipped.push(applicant_number); // already in this schedule
+          // If total would exceed quota, reject
+          if (currentCount + applicant_numbers.length > roomQuota) {
+            return socket.emit("update_schedule_result", {
+              success: false,
+              error: `Room quota exceeded! Capacity: ${roomQuota}, Currently Assigned: ${currentCount}, Trying to add: ${applicant_numbers.length}.`,
+            });
+          }
+
+          const assigned = [];
+          const updated = [];
+          const skipped = [];
+
+          for (const applicant_number of applicant_numbers) {
+            const [check] = await db.query(
+              `SELECT * FROM exam_applicants WHERE applicant_id = ?`,
+              [applicant_number],
+            );
+
+            if (check.length > 0) {
+              if (check[0].schedule_id === schedule_id) {
+                skipped.push(applicant_number); // already in this schedule
+              } else {
+                await db.query(
+                  `UPDATE exam_applicants SET schedule_id = ? WHERE applicant_id = ?`,
+                  [schedule_id, applicant_number],
+                );
+                updated.push(applicant_number);
+              }
             } else {
               await db.query(
-                `UPDATE exam_applicants SET schedule_id = ? WHERE applicant_id = ?`,
-                [schedule_id, applicant_number],
+                `INSERT INTO exam_applicants (applicant_id, schedule_id) VALUES (?, ?)`,
+                [applicant_number, schedule_id],
               );
-              updated.push(applicant_number);
+              assigned.push(applicant_number);
             }
-          } else {
-            await db.query(
-              `INSERT INTO exam_applicants (applicant_id, schedule_id) VALUES (?, ?)`,
-              [applicant_number, schedule_id],
-            );
-            assigned.push(applicant_number);
           }
-        }
 
-        console.log(" Assigned:", assigned);
-        console.log("  Updated:", updated);
-        console.log("   Skipped:", skipped);
+          console.log(" Assigned:", assigned);
+          console.log("  Updated:", updated);
+          console.log("   Skipped:", skipped);
 
-        const changedApplicants = [...assigned, ...updated];
-        if (changedApplicants.length > 0) {
-          const safeActor = audit_actor_id || "unknown";
-          const roleLabel = formatAuditActorRole(audit_actor_role);
-          const scheduleLabel = await getEntranceExamScheduleLabel(schedule_id);
+          const changedApplicants = [...assigned, ...updated];
+          if (changedApplicants.length > 0) {
+            const safeActor = audit_actor_id || "unknown";
+            const roleLabel = formatAuditActorRole(audit_actor_role);
+            const scheduleLabel =
+              await getEntranceExamScheduleLabel(schedule_id);
 
-          await insertAuditLogAdmission({
-            actorId: safeActor,
-            role: audit_actor_role || "registrar",
-            action: "ENTRANCE_EXAM_SCHEDULE_ASSIGN",
-            severity: "INFO",
-            message: `${roleLabel} (${safeActor}) assigned ${changedApplicants.length} applicant(s) to entrance examination ${scheduleLabel}. Applicant(s): ${changedApplicants.join(", ")}.`,
+            await insertAuditLogAdmission({
+              actorId: safeActor,
+              role: audit_actor_role || "registrar",
+              action: "ENTRANCE_EXAM_SCHEDULE_ASSIGN",
+              severity: "INFO",
+              message: `${roleLabel} (${safeActor}) assigned ${changedApplicants.length} applicant(s) to entrance examination ${scheduleLabel}. Applicant(s): ${changedApplicants.join(", ")}.`,
+            });
+          }
+
+          socket.emit("update_schedule_result", {
+            success: true,
+            assigned,
+            updated,
+            skipped,
+          });
+        } catch (error) {
+          console.error(" Error assigning schedule:", error);
+          socket.emit("update_schedule_result", {
+            success: false,
+            error: "Failed to assign schedule.",
           });
         }
-
-        socket.emit("update_schedule_result", {
-          success: true,
-          assigned,
-          updated,
-          skipped,
-        });
-      } catch (error) {
-        console.error(" Error assigning schedule:", error);
-        socket.emit("update_schedule_result", {
-          success: false,
-          error: "Failed to assign schedule.",
-        });
-      }
-    });
+      },
+    );
 
     // INTERVIEW EXAM
     socket.on(
@@ -1998,7 +2010,8 @@ WHERE proctor LIKE ?
           const u = actorRows[0];
           actorEmail = u.email || actorEmail;
 
-          actorName = `${(u.role || "").toUpperCase()} (${u.employee_id || ""}) -
+          actorName =
+            `${(u.role || "").toUpperCase()} (${u.employee_id || ""}) -
       ${u.last_name || ""}, ${u.first_name || ""} ${u.middle_name || ""}`.trim();
         }
 
@@ -2143,8 +2156,14 @@ WHERE proctor LIKE ?
           }
         }
 
-        const safeActor = audit_actor_id || actorRows?.[0]?.employee_id || user_person_id || "unknown";
-        const roleLabel = formatAuditActorRole(audit_actor_role || actorRows?.[0]?.role);
+        const safeActor =
+          audit_actor_id ||
+          actorRows?.[0]?.employee_id ||
+          user_person_id ||
+          "unknown";
+        const roleLabel = formatAuditActorRole(
+          audit_actor_role || actorRows?.[0]?.role,
+        );
         const scheduleLabel = await getEntranceExamScheduleLabel(schedule_id);
         const sentList = sent.length > 0 ? sent.join(", ") : "None";
         const failedNote =
@@ -2347,7 +2366,6 @@ WHERE proctor LIKE ?
     }
   });
 
-
   // GET ENROLLED STUDENTS (UPDATED!)
   app.get(
     "/get_enrolled_students/:subject_id/:department_section_id/:active_school_year_id",
@@ -2513,7 +2531,9 @@ WHERE proctor LIKE ?
         if (result.length === 0) {
           return res
             .status(404)
-            .json({ message: "No section information found for this mapping." });
+            .json({
+              message: "No section information found for this mapping.",
+            });
         }
 
         res.json({ sectionInfo: result[0] });
@@ -2703,7 +2723,9 @@ WHERE proctor LIKE ?
       res.json({ message: "Schedule deleted successfully." });
     } catch (error) {
       console.error("Error deleting schedule:", error);
-      res.status(500).json({ error: "Database error while deleting schedule." });
+      res
+        .status(500)
+        .json({ error: "Database error while deleting schedule." });
     }
   });
 
@@ -2866,7 +2888,8 @@ WHERE proctor LIKE ?
       if (timeResult.length > 0) {
         return res.status(409).json({
           conflict: true,
-          message: "Schedule conflict detected! Please choose a different time.",
+          message:
+            "Schedule conflict detected! Please choose a different time.",
         });
       }
 
@@ -3040,7 +3063,8 @@ WHERE proctor LIKE ?
       if (timeResult.length > 0) {
         return res.status(409).json({
           conflict: true,
-          message: "Schedule conflict detected! Please choose a different time.",
+          message:
+            "Schedule conflict detected! Please choose a different time.",
         });
       }
 
@@ -3214,8 +3238,7 @@ WHERE proctor LIKE ?
       semesterId,
       campus,
       activeSchoolYearId,
-    } =
-      req.query;
+    } = req.query;
 
     if (
       !departmentId ||
@@ -3355,7 +3378,11 @@ WHERE proctor LIKE ?
 
       const parsedSlots = Number(max_slots);
 
-      if (!departmentSectionId || Number.isNaN(parsedSlots) || parsedSlots < 0) {
+      if (
+        !departmentSectionId ||
+        Number.isNaN(parsedSlots) ||
+        parsedSlots < 0
+      ) {
         return res.status(400).json({
           error:
             "departmentSectionId is required and max_slots must be a non-negative number",
@@ -3369,7 +3396,9 @@ WHERE proctor LIKE ?
         );
 
         if (result.affectedRows === 0) {
-          return res.status(404).json({ error: "Department section not found" });
+          return res
+            .status(404)
+            .json({ error: "Department section not found" });
         }
 
         return res
@@ -3445,7 +3474,9 @@ WHERE proctor LIKE ?
       const sql2 = "UPDATE period_status SET status = 1 WHERE id = ?";
       await db3.query(sql2, [id]);
 
-      res.status(200).json({ message: "Grading period activated successfully" });
+      res
+        .status(200)
+        .json({ message: "Grading period activated successfully" });
     } catch (error) {
       res.status(500).json({ error: "Failed to activate grading period" });
     }
@@ -3578,8 +3609,12 @@ WHERE proctor LIKE ?
   app.get(
     "/enrolled_student_list/:userID/:selectedCourse/:department_section_id/:activeSchoolYear",
     async (req, res) => {
-      const { userID, selectedCourse, department_section_id, activeSchoolYear } =
-        req.params;
+      const {
+        userID,
+        selectedCourse,
+        department_section_id,
+        activeSchoolYear,
+      } = req.params;
 
       try {
         const [rows] = await db3.query(
@@ -3658,7 +3693,8 @@ WHERE proctor LIKE ?
 
   app.get("/api/grading_sheet_bootstrap/:userID", async (req, res) => {
     const { userID } = req.params;
-    const { course_id, department_section_id, active_school_year_id } = req.query;
+    const { course_id, department_section_id, active_school_year_id } =
+      req.query;
 
     try {
       const [[periodStatus]] = await db3.query(
@@ -3671,22 +3707,22 @@ WHERE proctor LIKE ?
 
       const [[activeYear]] = active_school_year_id
         ? await db3.query(
-          `
+            `
             SELECT id AS school_year_id, year_id, semester_id
             FROM active_school_year_table
             WHERE id = ?
             LIMIT 1
             `,
-          [active_school_year_id],
-        )
+            [active_school_year_id],
+          )
         : await db3.query(
-          `
+            `
             SELECT id AS school_year_id, year_id, semester_id
             FROM active_school_year_table
             WHERE astatus = 1
             LIMIT 1
             `,
-        );
+          );
 
       if (!activeYear) {
         return res.json({
@@ -3716,12 +3752,14 @@ WHERE proctor LIKE ?
         [userID, activeYear.school_year_id],
       );
 
-      const courseExists = courses.some((course) => String(course.course_id) === String(course_id));
+      const courseExists = courses.some(
+        (course) => String(course.course_id) === String(course_id),
+      );
       const selectedCourseId = courseExists ? course_id : courses[0]?.course_id;
 
       const [sections] = selectedCourseId
         ? await db3.query(
-          `
+            `
             SELECT DISTINCT
               tt.department_section_id,
               ptbl.program_code,
@@ -3737,20 +3775,23 @@ WHERE proctor LIKE ?
             GROUP BY tt.department_section_id
             ORDER BY section_description
             `,
-          [userID, selectedCourseId, activeYear.school_year_id],
-        )
+            [userID, selectedCourseId, activeYear.school_year_id],
+          )
         : [[]];
 
       const sectionExists = sections.some(
-        (section) => String(section.department_section_id) === String(department_section_id),
+        (section) =>
+          String(section.department_section_id) ===
+          String(department_section_id),
       );
       const selectedSectionId = sectionExists
         ? department_section_id
         : sections[0]?.department_section_id;
 
-      const [students] = selectedCourseId && selectedSectionId
-        ? await db3.query(
-          `
+      const [students] =
+        selectedCourseId && selectedSectionId
+          ? await db3.query(
+              `
             SELECT DISTINCT
               es.student_number,
               ptbl.last_name,
@@ -3805,9 +3846,14 @@ WHERE proctor LIKE ?
               AND es.active_school_year_id = ?
             ORDER BY ptbl.last_name ASC, ptbl.first_name ASC
             `,
-          [userID, selectedCourseId, selectedSectionId, activeYear.school_year_id],
-        )
-        : [[]];
+              [
+                userID,
+                selectedCourseId,
+                selectedSectionId,
+                activeYear.school_year_id,
+              ],
+            )
+          : [[]];
 
       res.json({
         activeSchoolYear: activeYear,
@@ -3892,11 +3938,11 @@ WHERE proctor LIKE ?
 
         return result.affectedRows > 0
           ? res
-            .status(200)
-            .json({ message: "Grades marked as INC successfully!" })
+              .status(200)
+              .json({ message: "Grades marked as INC successfully!" })
           : res
-            .status(404)
-            .json({ message: "No matching record found to update." });
+              .status(404)
+              .json({ message: "No matching record found to update." });
       }
 
       const [result] = await db3.execute(
@@ -3917,8 +3963,8 @@ WHERE proctor LIKE ?
       return result.affectedRows > 0
         ? res.status(200).json({ message: "Grades updated successfully!" })
         : res
-          .status(404)
-          .json({ message: "No matching record found to update." });
+            .status(404)
+            .json({ message: "No matching record found to update." });
     } catch (err) {
       console.error("Failed to update grades:", err);
       return res.status(500).json({ message: "Server error" });
@@ -4443,11 +4489,14 @@ WHERE proctor LIKE ?
 
       res.json({
         success: true,
-        message: "Password reset successfully. Check email for the new password.",
+        message:
+          "Password reset successfully. Check email for the new password.",
       });
     } catch (error) {
       console.error("Reset error:", error);
-      res.status(500).json({ success: false, message: "Internal server error." });
+      res
+        .status(500)
+        .json({ success: false, message: "Internal server error." });
     }
   });
 
@@ -4496,9 +4545,6 @@ WHERE proctor LIKE ?
 
   /* Student Schedule */
   //GET Student Current Assigned Schedule
-
-
-
 
   app.get("/api/get/all_schedule/:roomID", async (req, res) => {
     const { roomID } = req.params;
@@ -4626,7 +4672,8 @@ WHERE proctor LIKE ?
       if (timeResult.length > 0) {
         return res.status(409).json({
           conflict: true,
-          message: "Schedule conflict detected! Please choose a different time.",
+          message:
+            "Schedule conflict detected! Please choose a different time.",
         });
       }
 
@@ -4669,7 +4716,9 @@ WHERE proctor LIKE ?
       res.json({ message: "Schedule deleted successfully." });
     } catch (error) {
       console.error("Error deleting schedule:", error);
-      res.status(500).json({ error: "Database error while deleting schedule." });
+      res
+        .status(500)
+        .json({ error: "Database error while deleting schedule." });
     }
   });
 
@@ -4727,7 +4776,8 @@ WHERE proctor LIKE ?
         console.error("person_with_applicant SQL error:", err);
         return res.status(500).json({ error: err.message });
       }
-      if (!results[0]) return res.status(404).json({ error: "Person not found" });
+      if (!results[0])
+        return res.status(404).json({ error: "Person not found" });
       res.json(results[0]);
     });
   });
@@ -4755,7 +4805,8 @@ WHERE proctor LIKE ?
         console.error("person_with_applicant SQL error:", err);
         return res.status(500).json({ error: err.message });
       }
-      if (!results[0]) return res.status(404).json({ error: "Person not found" });
+      if (!results[0])
+        return res.status(404).json({ error: "Person not found" });
       res.json(results[0]);
     });
   });
@@ -4786,7 +4837,7 @@ WHERE proctor LIKE ?
       FROM person_table
       WHERE person_id = ?
       `,
-        [person_id]
+        [person_id],
       );
 
       if (!person) {
@@ -4805,7 +4856,7 @@ WHERE proctor LIKE ?
       WHERE (applicant_type = ? OR applicant_type = '0' OR applicant_type = 0 OR applicant_type = 'All')
         AND is_optional = 0
       `,
-        [applyingAs]
+        [applyingAs],
       );
 
       // 3 Get uploaded requirements
@@ -4816,15 +4867,13 @@ WHERE proctor LIKE ?
       WHERE person_id = ?
       AND document_status = 'Approved'
       `,
-        [person_id]
+        [person_id],
       );
 
       const uploadedIds = uploaded.map((r) => r.requirements_id);
 
       // 4 Check missing requirements
-      const missing = required.filter(
-        (req) => !uploadedIds.includes(req.id)
-      );
+      const missing = required.filter((req) => !uploadedIds.includes(req.id));
 
       res.json({
         required_count: required.length,
@@ -4832,7 +4881,6 @@ WHERE proctor LIKE ?
         missing_requirements: missing,
         completed: missing.length === 0,
       });
-
     } catch (err) {
       console.error(err);
       res.status(500).json({
@@ -4840,7 +4888,6 @@ WHERE proctor LIKE ?
       });
     }
   });
-
 
   app.get("/api/applied_program/:dprtmnt_id", async (req, res) => {
     const { dprtmnt_id } = req.params;
@@ -5012,7 +5059,7 @@ WHERE proctor LIKE ?
         WHERE ia.applicant_id = ?
         LIMIT 1
         `,
-          [applicantNumber]
+          [applicantNumber],
         );
 
         if (rows.length > 0) {
@@ -5023,29 +5070,28 @@ WHERE proctor LIKE ?
 
             qualifying_result:
               applicant.qualifying_status === null ||
-                applicant.qualifying_status === undefined
+              applicant.qualifying_status === undefined
                 ? null
                 : Number(applicant.qualifying_status),
 
             interview_result:
               applicant.interview_status === null ||
-                applicant.interview_status === undefined
+              applicant.interview_status === undefined
                 ? null
-                : Number(applicant.interview_status)
+                : Number(applicant.interview_status),
           });
-
         } else {
           res.status(404).json({
-            message: "No interview schedule found for this applicant"
+            message: "No interview schedule found for this applicant",
           });
         }
       } catch (err) {
         console.error("Error fetching interview schedule:", err);
         res.status(500).json({
-          message: "Server error fetching interview schedule"
+          message: "Server error fetching interview schedule",
         });
       }
-    }
+    },
   );
   app.get("/api/interview_applicants/:applicantId", async (req, res) => {
     try {
@@ -5222,7 +5268,7 @@ WHERE proctor LIKE ?
       const firstCourseId = courses[0]?.course_id || null;
       const [sections] = firstCourseId
         ? await db3.query(
-          `
+            `
             SELECT DISTINCT
               tt.department_section_id,
               ptbl.program_code,
@@ -5238,8 +5284,8 @@ WHERE proctor LIKE ?
             GROUP BY tt.department_section_id
             ORDER BY section_description
             `,
-          [userID, firstCourseId, activeYear.school_year_id],
-        )
+            [userID, firstCourseId, activeYear.school_year_id],
+          )
         : [[]];
 
       const [classDetails] = await db3.query(
@@ -5324,7 +5370,9 @@ WHERE proctor LIKE ?
           [selectedSchoolYear, selectedSchoolSemester],
         );
         if (schoolYearRows.length === 0) {
-          return res.status(404).json({ error: "Active school year not found" });
+          return res
+            .status(404)
+            .json({ error: "Active school year not found" });
         }
 
         const selectedActiveSchoolYear = schoolYearRows[0].id;
@@ -5488,7 +5536,8 @@ WHERE proctor LIKE ?
         [templateRow.department_id],
       );
 
-      const depName = depRows.length > 0 ? depRows[0].dprtmnt_name : "Department";
+      const depName =
+        depRows.length > 0 ? depRows[0].dprtmnt_name : "Department";
 
       const senderAccount = getSenderAccountForEmail(senderEmail);
 
@@ -5498,17 +5547,14 @@ WHERE proctor LIKE ?
         );
       }
 
-      const nextInterviewStatus =
-        update_interview_status
-          ? interview_status_value === undefined || interview_status_value === null
-            ? 1
-            : Number(interview_status_value)
-          : null;
+      const nextInterviewStatus = update_interview_status
+        ? interview_status_value === undefined ||
+          interview_status_value === null
+          ? 1
+          : Number(interview_status_value)
+        : null;
 
-      if (
-        update_interview_status &&
-        ![0, 1].includes(nextInterviewStatus)
-      ) {
+      if (update_interview_status && ![0, 1].includes(nextInterviewStatus)) {
         return res
           .status(400)
           .json({ message: "interview_status_value must be 0 or 1" });
@@ -5537,7 +5583,8 @@ WHERE proctor LIKE ?
         );
       }
 
-      const safeActor = audit_actor_id || actor.employee_id || user_person_id || "unknown";
+      const safeActor =
+        audit_actor_id || actor.employee_id || user_person_id || "unknown";
       const actorRole = audit_actor_role || actor.role || "registrar";
       const roleLabel = formatAuditActorRole(actorRole);
       let applicantNumber = applicant_number || "N/A";
@@ -5568,7 +5615,10 @@ WHERE proctor LIKE ?
             .join(" ");
         }
       } catch (auditLookupErr) {
-        console.error("Failed to look up qualifying/interview email applicant:", auditLookupErr);
+        console.error(
+          "Failed to look up qualifying/interview email applicant:",
+          auditLookupErr,
+        );
       }
 
       await insertAuditLogAdmission({
@@ -5935,7 +5985,6 @@ WHERE proctor LIKE ?
     }
   });
 
-
   app.get("/api/document_status/:applicant_number", async (req, res) => {
     const { applicant_number } = req.params;
 
@@ -6015,7 +6064,6 @@ WHERE proctor LIKE ?
     }
   });
 
-
   app.put("/api/document_status/:applicant_number", async (req, res) => {
     const { applicant_number } = req.params;
     const { document_status, user_id } = req.body;
@@ -6034,7 +6082,7 @@ WHERE proctor LIKE ?
        INNER JOIN person_table pt
        ON ant.person_id = pt.person_id
        WHERE ant.applicant_number = ?`,
-        [applicant_number]
+        [applicant_number],
       );
 
       if (personRows.length === 0) {
@@ -6051,7 +6099,7 @@ WHERE proctor LIKE ?
              document_status = ?,
              last_updated_by = ?
          WHERE person_id = ?`,
-          [document_status, user_id, person_id]
+          [document_status, user_id, person_id],
         );
       }
 
@@ -6063,7 +6111,7 @@ WHERE proctor LIKE ?
              document_status = ?,
              last_updated_by = ?
          WHERE person_id = ?`,
-          [document_status, user_id, person_id]
+          [document_status, user_id, person_id],
         );
       }
 
@@ -6074,14 +6122,13 @@ WHERE proctor LIKE ?
          SET document_status = ?,
              last_updated_by = ?
          WHERE person_id = ?`,
-          [document_status, user_id, person_id]
+          [document_status, user_id, person_id],
         );
       }
 
       res.json({
         message: "? Document status + row statuses synced successfully.",
       });
-
     } catch (err) {
       console.error("Error updating document status:", err);
       res.status(500).json({ error: "Failed to update document status" });
@@ -6110,7 +6157,8 @@ WHERE proctor LIKE ?
 
       const { person_id, applyingAs } = personResult[0];
 
-      const [reqRows] = await db.query(`
+      const [reqRows] = await db.query(
+        `
       SELECT id
       FROM requirements_table
       WHERE category = 'Main'
@@ -6121,7 +6169,9 @@ WHERE proctor LIKE ?
           OR applicant_type = 0
           OR applicant_type = 'All'
         )
-    `, [applyingAs]);
+    `,
+        [applyingAs],
+      );
 
       if (reqRows.length === 0) {
         return res.json({
@@ -6150,7 +6200,7 @@ WHERE proctor LIKE ?
         });
       }
 
-      // 4️   Check if all are  Documents Verified & ECAT 
+      // 4️   Check if all are  Documents Verified & ECAT
       const allVerified = docs.every(
         (d) => d.document_status === "Documents Verified & ECAT",
       );
@@ -6168,7 +6218,6 @@ WHERE proctor LIKE ?
       res.status(500).json({ message: "Internal Server Error" });
     }
   });
-
 
   //  GET registrar name (or any prof by role)
   app.get("/api/scheduled-by/:role", async (req, res) => {
@@ -6258,9 +6307,7 @@ WHERE proctor LIKE ?
         user_person_id ||
         "unknown";
       let auditActorRole =
-        audit_actor_role ||
-        req.headers["x-audit-actor-role"] ||
-        "";
+        audit_actor_role || req.headers["x-audit-actor-role"] || "";
 
       if (user_person_id) {
         const [actorRows] = await db3.query(
@@ -6282,9 +6329,10 @@ WHERE proctor LIKE ?
 
           actorEmail = email;
           actorName = `${role} (${empId}) - ${lname}, ${fname} ${mname}`.trim();
-          auditActorId = auditActorId === user_person_id
-            ? empId || email || user_person_id
-            : auditActorId;
+          auditActorId =
+            auditActorId === user_person_id
+              ? empId || email || user_person_id
+              : auditActorId;
           auditActorRole = auditActorRole || u.role || "registrar";
         }
       }
@@ -6374,7 +6422,19 @@ WHERE proctor LIKE ?
         try {
           const parsed = Array.isArray(value) ? value : JSON.parse(value);
           return parsed
-            .map((pageId) => Number(pageId))
+            .filter(
+              (entry) =>
+                typeof entry !== "object" ||
+                entry === null ||
+                Number(entry.page_privilege ?? entry.access ?? 1) === 1,
+            )
+            .map((entry) =>
+              Number(
+                typeof entry === "object" && entry !== null
+                  ? (entry.page_id ?? entry.pageId ?? entry.id)
+                  : entry,
+              ),
+            )
             .filter((pageId) => Number.isInteger(pageId));
         } catch (error) {
           console.error("Error parsing page access:", error);
@@ -6476,12 +6536,14 @@ WHERE proctor LIKE ?
     }
   });
 
-  app.get("/api/program_evaluation/details/:student_number", async (req, res) => {
-    const { student_number } = req.params;
+  app.get(
+    "/api/program_evaluation/details/:student_number",
+    async (req, res) => {
+      const { student_number } = req.params;
 
-    try {
-      const [rows] = await db3.query(
-        `
+      try {
+        const [rows] = await db3.query(
+          `
         SELECT
           es.id as enrolled_id,
           es.final_grade,
@@ -6513,19 +6575,20 @@ WHERE proctor LIKE ?
           LEFT JOIN year_table AS yt ON sy.year_id = yt.year_id
         WHERE es.student_number= ?;
     `,
-        [student_number],
-      );
+          [student_number],
+        );
 
-      if (rows.length === 0) {
-        return res.status(404).send({ message: "Student Data is not found" });
+        if (rows.length === 0) {
+          return res.status(404).send({ message: "Student Data is not found" });
+        }
+
+        res.json(rows);
+      } catch (err) {
+        res.status(500).send({ message: "Student Data is not found" });
+        console.log("Database / Server Error", err);
       }
-
-      res.json(rows);
-    } catch (err) {
-      res.status(500).send({ message: "Student Data is not found" });
-      console.log("Database / Server Error", err);
-    }
-  });
+    },
+  );
 
   //  Upload and update registrar profile picture
   app.put(
@@ -6608,12 +6671,10 @@ WHERE proctor LIKE ?
   WHERE person_id = ?
   LIMIT 1
   `,
-        [person_id]
+        [person_id],
       );
 
-      const entrance_exam_status = examRow.length
-        ? examRow[0].status
-        : null;
+      const entrance_exam_status = examRow.length ? examRow[0].status : null;
 
       // 2  Get Qualifying & Interview Results
       const [statusRow] = await db.query(
@@ -6629,9 +6690,8 @@ WHERE proctor LIKE ?
   WHERE pst.person_id = ?
   LIMIT 1
   `,
-        [applicant_number, person_id]
+        [applicant_number, person_id],
       );
-
 
       const qualifying_result = statusRow.length
         ? statusRow[0].qualifying_result
@@ -6647,9 +6707,7 @@ WHERE proctor LIKE ?
         qualifying_status: statusRow.length
           ? statusRow[0].qualifying_status
           : 0,
-        interview_status: statusRow.length
-          ? statusRow[0].interview_status
-          : 0,
+        interview_status: statusRow.length ? statusRow[0].interview_status : 0,
       });
     } catch (err) {
       console.error(err);
@@ -6678,56 +6736,58 @@ WHERE proctor LIKE ?
   });
 
   //  CHECK IF APPLICANT IS QUALIFIED FOR INTERVIEW / QUALIFYING EXAM (NO PASSING SCORE)
-  app.get("/api/applicant-qualified-interview/:applicant_number", async (req, res) => {
-    const { applicant_number } = req.params;
+  app.get(
+    "/api/applicant-qualified-interview/:applicant_number",
+    async (req, res) => {
+      const { applicant_number } = req.params;
 
-    try {
-      // 1  Get person_id from applicant_numbering_table
-      const [personRows] = await db.query(
-        "SELECT person_id FROM applicant_numbering_table WHERE applicant_number = ? LIMIT 1",
-        [applicant_number],
-      );
+      try {
+        // 1  Get person_id from applicant_numbering_table
+        const [personRows] = await db.query(
+          "SELECT person_id FROM applicant_numbering_table WHERE applicant_number = ? LIMIT 1",
+          [applicant_number],
+        );
 
-      if (personRows.length === 0) {
-        return res
-          .status(404)
-          .json({ qualified: false, message: "Applicant not found." });
-      }
+        if (personRows.length === 0) {
+          return res
+            .status(404)
+            .json({ qualified: false, message: "Applicant not found." });
+        }
 
-      const person_id = personRows[0].person_id;
+        const person_id = personRows[0].person_id;
 
-      // 2  Check if applicant has exam record in 
-      const [examRows] = await db.query(
-        "SELECT final_rating FROM exam_results WHERE person_id = ? LIMIT 1",
-        [person_id],
-      );
+        // 2  Check if applicant has exam record in
+        const [examRows] = await db.query(
+          "SELECT final_rating FROM exam_results WHERE person_id = ? LIMIT 1",
+          [person_id],
+        );
 
-      if (examRows.length === 0) {
-        return res.json({
-          qualified: false,
+        if (examRows.length === 0) {
+          return res.json({
+            qualified: false,
+            message:
+              " Applicant has no entrance exam score yet  not qualified for interview.",
+          });
+        }
+
+        // 3  If applicant has any exam record, they are qualified
+        const finalRating = examRows[0].final_rating;
+
+        res.json({
+          qualified: true,
+          person_id,
+          final_rating: finalRating,
           message:
-            " Applicant has no entrance exam score yet  not qualified for interview.",
+            " Applicant is qualified to take the Qualifying / Interview Exam.",
+        });
+      } catch (err) {
+        console.error("Error checking interview qualification:", err);
+        res.status(500).json({
+          qualified: false,
+          message: "Server error while checking qualification.",
         });
       }
-
-      // 3  If applicant has any exam record, they are qualified
-      const finalRating = examRows[0].final_rating;
-
-      res.json({
-        qualified: true,
-        person_id,
-        final_rating: finalRating,
-        message:
-          " Applicant is qualified to take the Qualifying / Interview Exam.",
-      });
-    } catch (err) {
-      console.error("Error checking interview qualification:", err);
-      res.status(500).json({
-        qualified: false,
-        message: "Server error while checking qualification.",
-      });
-    }
-  },
+    },
   );
 
   //  Fetch Qualifying, Interview, and Exam Results by Person ID
@@ -6909,8 +6969,6 @@ WHERE proctor LIKE ?
       res.status(500).json({ error: "Internal Server Error" });
     }
   });
-
-
 
   app.get("/api/student_data_as_applicant/:id", async (req, res) => {
     const { id } = req.params;
@@ -7369,9 +7427,6 @@ WHERE proctor LIKE ?
     }
   });
 
-
-
-
   app.get("/api/get_prof_account_id/:person_id", async (req, res) => {
     const { person_id } = req.params;
     try {
@@ -7628,13 +7683,14 @@ WHERE proctor LIKE ?
     );
   });
 
+  app.get(
+    "/api/applicant_uploaded_requirements/:person_id",
+    async (req, res) => {
+      try {
+        const { person_id } = req.params;
 
-  app.get("/api/applicant_uploaded_requirements/:person_id", async (req, res) => {
-    try {
-      const { person_id } = req.params;
-
-      const [rows] = await db.query(
-        `
+        const [rows] = await db.query(
+          `
       SELECT
         pt.person_id,
         pt.first_name,
@@ -7680,15 +7736,19 @@ WHERE proctor LIKE ?
       WHERE pt.person_id = ?
       ORDER BY rt.id
     `,
-        [person_id],
-      );
+          [person_id],
+        );
 
-      res.json(rows);
-    } catch (error) {
-      console.error(" Error fetching applicant uploaded requirements:", error);
-      res.status(500).json({ error: "Internal Server Error" });
-    }
-  });
+        res.json(rows);
+      } catch (error) {
+        console.error(
+          " Error fetching applicant uploaded requirements:",
+          error,
+        );
+        res.status(500).json({ error: "Internal Server Error" });
+      }
+    },
+  );
 
   app.get("/api/applicant-documents/:person_id", async (req, res) => {
     try {
@@ -7730,7 +7790,8 @@ WHERE proctor LIKE ?
 
       const user = userData[0];
       const UserID = user.employee_id;
-      const fullName = `${user.last_name || ""}, ${user.first_name || ""} ${user.middle_name || ""}`.trim();
+      const fullName =
+        `${user.last_name || ""}, ${user.first_name || ""} ${user.middle_name || ""}`.trim();
       const email = user.email;
 
       res.json({ success: true, message: "Log skipped" });
@@ -7872,7 +7933,8 @@ WHERE proctor LIKE ?
   });
 
   app.post("/insert_subject", async (req, res) => {
-    const { course_id, student_number, currId, active_school_year_id } = req.body;
+    const { course_id, student_number, currId, active_school_year_id } =
+      req.body;
 
     if (!course_id || !student_number || !currId || !active_school_year_id) {
       return res.status(400).json({ error: "Missing parameters" });
@@ -7928,7 +7990,9 @@ WHERE proctor LIKE ?
       const numericGrade = getStoredNumericGrade(final_grade, gradeConversions);
 
       if (numericGrade === null) {
-        return res.status(400).json({ error: "Invalid grade conversion value" });
+        return res
+          .status(400)
+          .json({ error: "Invalid grade conversion value" });
       }
 
       const sql = `
@@ -8096,7 +8160,12 @@ WHERE proctor LIKE ?
 
     socket.on(
       "update_verify_schedule",
-      async ({ schedule_id, applicant_numbers, audit_actor_id, audit_actor_role }) => {
+      async ({
+        schedule_id,
+        applicant_numbers,
+        audit_actor_id,
+        audit_actor_role,
+      }) => {
         try {
           if (!schedule_id || !applicant_numbers?.length) {
             return socket.emit("update_verify_schedule_result", {
