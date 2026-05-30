@@ -48,8 +48,10 @@ function getRegistrarDashboard(accessSet) {
 
 function getUserDashboard(role, accessList = []) {
   const accessSet = accessToSet(accessList);
-  if (role === "registrar") return getRegistrarDashboard(accessSet);
-  if (role === "faculty") return "/faculty_dashboard";
+  const normalizedRole = String(role || "").trim().toLowerCase();
+  if (normalizedRole === "registrar") return getRegistrarDashboard(accessSet);
+  if (normalizedRole === "faculty") return "/faculty_dashboard";
+  if (normalizedRole === "superadmin") return "/system_dashboard";
   return "/student_dashboard";
 }
 
@@ -229,6 +231,7 @@ const LoginEnrollment = ({ setIsAuthenticated }) => {
       setTempLoginData(res.data);
 
       if (loginType === "applicant") {
+        localStorage.removeItem("lastVisitedPath");
         localStorage.setItem("token", res.data.token);
         localStorage.setItem("email", res.data.email);
         localStorage.setItem("role", res.data.role);
@@ -243,6 +246,7 @@ const LoginEnrollment = ({ setIsAuthenticated }) => {
       }
 
       if (res.data.requireOtp === false) {
+        localStorage.removeItem("lastVisitedPath");
         localStorage.setItem("token", res.data.token);
         localStorage.setItem("email", res.data.email);
         localStorage.setItem("role", res.data.role);
@@ -295,6 +299,7 @@ const LoginEnrollment = ({ setIsAuthenticated }) => {
       setLoading3(true);
       await axios.post(`${API_BASE_URL}/auth/verify-otp`, { email: tempLoginData.email, otp: otp.join("") });
 
+      localStorage.removeItem("lastVisitedPath");
       localStorage.setItem("token", tempLoginData.token);
       localStorage.setItem("email", tempLoginData.email);
       localStorage.setItem("role", tempLoginData.role);

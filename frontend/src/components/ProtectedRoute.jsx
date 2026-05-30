@@ -27,18 +27,20 @@ export const isTokenValid = (token) => {
   }
 };
 
+const normalizeRole = (role) => String(role || "").trim().toLowerCase();
+
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   const [isAuthorized, setIsAuthorized] = useState(null);
   const location = useLocation();
 
   useEffect(() => {
     const token = localStorage.getItem("token");
-    const storedRole = localStorage.getItem("role");
+    const storedRole = normalizeRole(localStorage.getItem("role"));
     const storedEmail = localStorage.getItem("email");
     const normalizedAllowedRoles = Array.isArray(allowedRoles)
-      ? allowedRoles
+      ? allowedRoles.map(normalizeRole)
       : allowedRoles
-        ? [allowedRoles]
+        ? [normalizeRole(allowedRoles)]
         : [];
 
     if (!storedEmail || !isTokenValid(token)) {

@@ -311,6 +311,7 @@ const Login = ({ setIsAuthenticated }) => {
 
       // ── Success ──
       clearLockout(email);
+      localStorage.removeItem("lastVisitedPath");
       localStorage.setItem("token", response.data.token);
       localStorage.setItem("email", response.data.email || "");
       localStorage.setItem("applicantEmail", response.data.email || "");
