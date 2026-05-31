@@ -230,7 +230,7 @@ router.get("/section_table/:dprtmnt_id", async (req, res) => {
       INNER JOIN section_table AS st ON dst.section_id = st.id
       INNER JOIN curriculum_table AS ct ON dct.curriculum_id = ct.curriculum_id
       INNER JOIN program_table AS pt ON ct.program_id = pt.program_id
-      WHERE dct.dprtmnt_id = ?;
+      WHERE dct.dprtmnt_id = ? GROUP BY dst.id;
     `;
 
     const [results] = await db3.query(query, [dprtmnt_id]);
@@ -412,7 +412,11 @@ router.get("/department_section", async (req, res) => {
         st.description AS section_description
       FROM dprtmnt_section_table dst
       INNER JOIN curriculum_table ct ON dst.curriculum_id = ct.curriculum_id
-      LEFT JOIN dprtmnt_curriculum_table dct ON dct.curriculum_id = ct.curriculum_id
+      LEFT JOIN (
+        SELECT curriculum_id, MIN(dprtmnt_id) AS dprtmnt_id
+        FROM dprtmnt_curriculum_table
+        GROUP BY curriculum_id
+      ) dct ON dct.curriculum_id = ct.curriculum_id
       INNER JOIN program_table pt ON ct.program_id = pt.program_id
       INNER JOIN year_table yt ON ct.year_id = yt.year_id
       INNER JOIN section_table st ON dst.section_id = st.id

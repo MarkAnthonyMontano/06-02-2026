@@ -571,13 +571,11 @@ router.get("/registration-status/:branch_id", async (req, res) => {
       }),
     );
 
-    let updated = false;
-
     const updatedBranches = branches.map((b) => {
       if (b.id == branch_id) {
-        let isOpen = false;
+        let isOpen = Number(b.registration_open) === 1;
 
-        if (b.start_date && b.end_date) {
+        if (isOpen && b.start_date && b.end_date) {
           const start = new Date(b.start_date + ":00+08:00");
           const end = new Date(b.end_date + ":00+08:00");
 
@@ -622,7 +620,6 @@ router.get("/registration-status/:branch_id", async (req, res) => {
           }
 
           if (now > end) {
-            updated = true;
             isOpen = false;
           }
         }
@@ -635,12 +632,6 @@ router.get("/registration-status/:branch_id", async (req, res) => {
 
       return b;
     });
-
-    if (updated) {
-      await db.query("UPDATE company_settings SET branches = ? WHERE id = 1", [
-        JSON.stringify(updatedBranches),
-      ]);
-    }
 
     const branch = updatedBranches.find((b) => b.id == branch_id);
 
