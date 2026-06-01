@@ -176,8 +176,8 @@ const NSTPTagging = () => {
         setSchoolYears(yrRes.data || []);
         setSemesters(semRes.data || []);
 
-        if (activeRes.data?.length > 0) {
-          const active = activeRes.data[0];
+        const active = activeRes.data?.[0];
+        if (active) {
           setSelectedYear(active.year_id);
           setSelectedSemester(active.semester_id);
         }
@@ -243,6 +243,26 @@ const NSTPTagging = () => {
     return Number.isNaN(startYear) ? yearDesc : `${startYear} - ${startYear + 1}`;
   };
 
+  const visibleSchoolYears = React.useMemo(() => {
+    const activeSchoolYear = schoolYears.find(
+      (year) => String(year.year_id) === String(selectedYear),
+    );
+    const activeStartYear = Number(activeSchoolYear?.current_year);
+
+    if (Number.isNaN(activeStartYear)) return schoolYears;
+
+    return schoolYears
+      .filter((year) => {
+        const startYear = Number(year.current_year);
+        return (
+          !Number.isNaN(startYear) &&
+          startYear <= activeStartYear &&
+          startYear >= activeStartYear - 10
+        );
+      })
+      .sort((a, b) => Number(a.current_year) - Number(b.current_year));
+  }, [schoolYears, selectedYear]);
+
   const filteredCurriculums = React.useMemo(
     () => {
       const filtered = curriculumList.filter(
@@ -276,6 +296,48 @@ const NSTPTagging = () => {
     },
     [departmentSections, selectedDepartment, selectedCurriculum],
   );
+
+  useEffect(() => {
+    if (selectedDepartment || departments.length === 0) return;
+    setSelectedDepartment(String(departments[0].dprtmnt_id));
+  }, [departments, selectedDepartment]);
+
+  useEffect(() => {
+    if (filteredCurriculums.length === 0) {
+      if (selectedCurriculum) setSelectedCurriculum("");
+      return;
+    }
+
+    const hasSelectedCurriculum = filteredCurriculums.some(
+      (curriculum) =>
+        String(curriculum.curriculum_id) === String(selectedCurriculum),
+    );
+
+    if (!selectedCurriculum || !hasSelectedCurriculum) {
+      setSelectedCurriculum(String(filteredCurriculums[0].curriculum_id));
+    }
+  }, [filteredCurriculums, selectedCurriculum]);
+
+  useEffect(() => {
+    if (selectedYearLevel || yearLevels.length === 0) return;
+    setSelectedYearLevel(String(yearLevels[0].year_level_id));
+  }, [yearLevels, selectedYearLevel]);
+
+  useEffect(() => {
+    if (filteredDepartmentSections.length === 0) {
+      if (selectedSection) setSelectedSection("");
+      return;
+    }
+
+    const hasSelectedSection = filteredDepartmentSections.some(
+      (section) =>
+        String(section.department_section_id) === String(selectedSection),
+    );
+
+    if (!selectedSection || !hasSelectedSection) {
+      setSelectedSection(String(filteredDepartmentSections[0].department_section_id));
+    }
+  }, [filteredDepartmentSections, selectedSection]);
 
   // ── Fetch all students in section — left panel never filters anyone out ───
   const fetchSectionStudents = async () => {
@@ -364,6 +426,7 @@ const NSTPTagging = () => {
       department_section_id: selectedSection,
       active_school_year_id: activeSYID,
       curriculum_id: sec?.curriculum_id || "",
+      year_level_id: selectedYearLevel || undefined,
     };
   };
 
@@ -721,7 +784,7 @@ const NSTPTagging = () => {
               <MenuItem value="" disabled>
                 Select Year
               </MenuItem>
-              {schoolYears.map((yr) => (
+              {visibleSchoolYears.map((yr) => (
                 <MenuItem key={yr.year_id} value={yr.year_id}>
                   {yr.current_year} – {yr.next_year}
                 </MenuItem>

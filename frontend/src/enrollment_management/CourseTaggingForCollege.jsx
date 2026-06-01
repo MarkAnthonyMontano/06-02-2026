@@ -64,7 +64,7 @@ const TOKEN = {
 };
 
 /* ─── Tiny helpers ─── */
-const Card = ({ children, sx = {} }) => (
+const Card = ({ children, sx = {}, ...rest }) => (
   <Box
     sx={{
       backgroundColor: TOKEN.surface,
@@ -72,6 +72,7 @@ const Card = ({ children, sx = {} }) => (
       overflow: "hidden",
       ...sx,
     }}
+    {...rest}
   >
     {children}
   </Box>
@@ -158,12 +159,12 @@ const setStorageValue = (key, value) => {
   else localStorage.setItem(key, value);
 };
 
-const formatStudentProgram = (courseCode, courseDescription, sectionDescription) => {
+const formatStudentCurriculum = (yearDesc, courseCode, courseDescription) => {
+  const year = cleanDisplayValue(yearDesc);
   const code = cleanDisplayValue(courseCode);
   const description = cleanDisplayValue(courseDescription);
-  const section = cleanDisplayValue(sectionDescription);
-  const program = joinDisplayValues(code ? `(${code})` : "", description);
-  return [program, section].filter(Boolean).join(" · ");
+  const program = code || description;
+  return [year, program].filter(Boolean).join(" - ");
 };
 
 const formatSection = (programCode, description) =>
@@ -182,6 +183,11 @@ const logStudentBasicInfoSearch = async ({ studentNumber, firstName, middleName,
     console.error("Student search audit failed:", err);
   }
 };
+
+const getStudentSearchErrorMessage = (error) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.error ||
+  "Unable to search student right now. Please try again.";
 
 const CourseTaggingForCollege = () => {
   const settings = useContext(SettingsContext);
@@ -296,18 +302,15 @@ const CourseTaggingForCollege = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [activeStep, setActiveStep] = useState(3);
-  const [clickedSteps, setClickedSteps] = useState(Array(tabs.length).fill(false));
 
   const handleStepClick = (index, to) => {
     setActiveStep(index);
     const pid =
-      selectedPerson?.person_id ||
-      person?.person_id ||
+      personID ||
       sessionStorage.getItem("edit_person_id") ||
       sessionStorage.getItem("admin_edit_person_id");
     const sn =
-      selectedPerson?.student_number ||
-      person?.student_number ||
+      studentNumber ||
       sessionStorage.getItem("edit_student_number");
 
     if (pid) {
@@ -350,7 +353,8 @@ const CourseTaggingForCollege = () => {
   const [currId, setCurr] = useState(null);
   const [courseCode, setCourseCode] = useState("");
   const [courseDescription, setCourseDescription] = useState("");
-  const [sectionDescription, setSectionDescription] = useState("");
+  const [curriculumYear, setCurriculumYear] = useState("");
+  const [, setSectionDescription] = useState("");
   const [sections, setSections] = useState([]);
   const [selectedSection, setSelectedSection] = useState("");
   const [sectionLoading, setSectionLoading] = useState(false);
@@ -563,17 +567,20 @@ const CourseTaggingForCollege = () => {
     if (!selectedDepartment) { setSnack({ open: true, message: "Department is not loaded yet. Please try again.", severity: "warning" }); return; }
     try {
       const response = await axios.post(`${API_BASE_URL}/student-tagging/dprtmnt`, { studentNumber, dprtmntId: selectedDepartment }, { headers: { "Content-Type": "application/json" } });
-      const { token2, isEnrolled, person_id2, studentNumber: studentNum, section, activeCurriculum: effectiveProgram, yearLevel, courseCode: courseCode, courseDescription: courseDescription, firstName: first_name, middleName: middle_name, lastName: last_name, applyingAs: applyingAsValue } = response.data;
+      const { token2, isEnrolled, person_id2, studentNumber: studentNum, section, activeCurriculum: effectiveProgram, yearLevel, yearDesc, courseCode: courseCode, courseDescription: courseDescription, firstName: first_name, middleName: middle_name, lastName: last_name, applyingAs: applyingAsValue } = response.data;
       if (!isRegistrarCurriculumMatch(effectiveProgram)) {
-        setApplyingAs(""); setUserId(null); setCurr(null); setCourses([]); setEnrolled([]); setIsEnrolled(false); setSectionDescription("");
+        setApplyingAs(""); setUserId(null); setCurr(null); setCourses([]); setEnrolled([]); setIsEnrolled(false); setCurriculumYear(""); setSectionDescription("");
         setSnack({ open: true, message: "This student is outside your assigned curriculum.", severity: "error" });
         return;
       }
       setStorageValue("token2", token2); setStorageValue("person_id2", person_id2); setStorageValue("studentNumber", studentNum); setStorageValue("activeCurriculum", effectiveProgram); setStorageValue("yearLevel", yearLevel); setStorageValue("courseCode", courseCode); setStorageValue("courseDescription", courseDescription); setStorageValue("firstName", first_name); setStorageValue("middleName", middle_name); setStorageValue("lastName", last_name); setStorageValue("section", section); setStorageValue("isEnrolled", isEnrolled);
-      setUserId(cleanDisplayValue(studentNum)); setUserFirstName(cleanDisplayValue(first_name)); setUserMiddleName(cleanDisplayValue(middle_name)); setUserLastName(cleanDisplayValue(last_name)); setApplyingAs(cleanDisplayValue(applyingAsValue)); setCurr(cleanDisplayValue(effectiveProgram)); setCourseCode(cleanDisplayValue(courseCode)); setCourseDescription(cleanDisplayValue(courseDescription)); setPersonID(cleanDisplayValue(person_id2)); setSectionDescription(cleanDisplayValue(section)); setIsEnrolled(isEnrolled);
+      setUserId(cleanDisplayValue(studentNum)); setUserFirstName(cleanDisplayValue(first_name)); setUserMiddleName(cleanDisplayValue(middle_name)); setUserLastName(cleanDisplayValue(last_name)); setApplyingAs(cleanDisplayValue(applyingAsValue)); setCurr(cleanDisplayValue(effectiveProgram)); setCourseCode(cleanDisplayValue(courseCode)); setCourseDescription(cleanDisplayValue(courseDescription)); setCurriculumYear(cleanDisplayValue(yearDesc)); setPersonID(cleanDisplayValue(person_id2)); setSectionDescription(cleanDisplayValue(section)); setIsEnrolled(isEnrolled);
       await logStudentBasicInfoSearch({ studentNumber: studentNum, firstName: first_name, middleName: middle_name, lastName: last_name });
       setSnack({ open: true, message: "Student found and authenticated!", severity: "success" });
-    } catch (error) { setApplyingAs(""); setUserId(null); setCurr(null); setCourses([]); setEnrolled([]); setIsEnrolled(false); setSectionDescription(""); setSnack({ open: true, message: "Student not found or error processing request.", severity: "error" }); }
+    } catch (error) {
+      setApplyingAs(""); setUserId(null); setCurr(null); setCourses([]); setEnrolled([]); setIsEnrolled(false); setCurriculumYear(""); setSectionDescription("");
+      setSnack({ open: true, message: getStudentSearchErrorMessage(error), severity: "error" });
+    }
   };
 
   useEffect(() => {
@@ -801,9 +808,10 @@ const CourseTaggingForCollege = () => {
                     Name: {joinDisplayValues(first_name, middle_name, last_name)}
                   </Typography>
                   <Typography sx={{ fontSize: "11px", color: TOKEN.textMid }}>
-                    {formatStudentProgram(courseCode, courseDescription, sectionDescription)
-                      ? isenrolled ? formatStudentProgram(courseCode, courseDescription, sectionDescription) : "Not currently enrolled"
-                      : "—"}
+                    {formatStudentCurriculum(curriculumYear, courseCode, courseDescription) || "—"}
+                  </Typography>
+                  <Typography sx={{ fontSize: "11px", color: TOKEN.textMid }}>
+                    {isenrolled ? "Currently Enrolled" : "Currently Not Enrolled"}
                   </Typography>
                 </Box>
                 {isenrolled && (

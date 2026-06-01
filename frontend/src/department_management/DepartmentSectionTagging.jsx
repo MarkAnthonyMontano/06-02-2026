@@ -271,6 +271,7 @@ const DepartmentSectionTagging = () => {
         params: {
           curriculum_id: filterCurriculum,
           active_school_year_id: activeSYID,
+          department_section_id: insertSection || undefined,
           year_level_id: filterYearLevel || undefined,
         },
       });

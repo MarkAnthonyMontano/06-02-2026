@@ -22,26 +22,16 @@ import {
 import { FcPrint } from "react-icons/fc";
 import EaristLogo from "../assets/EaristLogo.png";
 import ListAltIcon from "@mui/icons-material/ListAlt";
-import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import ClassIcon from "@mui/icons-material/Class";
-import SearchIcon from "@mui/icons-material/Search";
-import ConfirmationNumberIcon from "@mui/icons-material/ConfirmationNumber";
 import GradeIcon from "@mui/icons-material/Grade";
 import SchoolIcon from "@mui/icons-material/School";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Unauthorized from "../components/Unauthorized";
 import LoadingOverlay from "../components/LoadingOverlay";
 import API_BASE_URL from "../apiConfig";
 import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import PersonIcon from "@mui/icons-material/Person";
-const GLOBAL_PAGE_IDS = [13, 15, 17, 38, 39, 40, 41, 42, 50, 56, 59, 62, 73, 80, 92, 96, 101, 104, 105, 106, 117];
-const GLOBAL_ACCESS_THRESHOLD = 10; // strictly more than 10
-
-const URL_SCOPE_MAP = {
-  "/class_roster": "GLOBAL",
-  "/class_roster_enrollment": "DEPARTMENT",
-};
+import { getRegistrarCurriculumId } from "../utils/registrarCurriculumRestriction";
 
 const ClassRoster = () => {
   const settings = useContext(SettingsContext);
@@ -61,17 +51,8 @@ const ClassRoster = () => {
   const [campusAddress, setCampusAddress] = useState("");
   const [branches, setBranches] = useState([]);
   const [user, setUser] = useState("");
-  const [userRole, setUserRole] = useState("");
-  const [userID, setUserID] = useState("");
-  const [employeeID, setEmployeeID] = useState("");
   const [adminData, setAdminData] = useState({ dprtmnt_id: "" });
 
-  const [userQualifiesGlobal, setUserQualifiesGlobal] = useState(false);
-  const [globalAccessCount, setGlobalAccessCount] = useState(0);
-
-  // ─── Scope: "DEPARTMENT" | "GLOBAL" ──────────────────────────────────────────
-  // Resolved after both adminData AND userQualifiesGlobal are known.
-  const [scope, setScope] = useState(null); // null = not yet determined
 
   // ─── Data ─────────────────────────────────────────────────────────────────────
   const [students, setStudents] = useState([]);
@@ -101,10 +82,7 @@ const ClassRoster = () => {
   const pageId = 15;
 
   const navigate = useNavigate();
-  const location = useLocation();
 
-  // If the current URL is in URL_SCOPE_MAP the scope is pinned — no API call needed.
-  const urlForcedScope = URL_SCOPE_MAP[location.pathname] ?? null;
   const [activeStep, setActiveStep] = useState(2);
 
   const remarksMap = { 0: "Ongoing", 1: "Passed", 2: "Failed", 3: "Incomplete", 4: "Drop" };
@@ -132,9 +110,6 @@ const ClassRoster = () => {
 
     if (storedUser && storedRole && storedID) {
       setUser(storedUser);
-      setUserRole(storedRole);
-      setUserID(storedID);
-      setEmployeeID(storedEmployee);
 
       if (storedRole === "registrar") {
         checkAccess(storedEmployee);
@@ -153,24 +128,10 @@ const ClassRoster = () => {
       const hasPageAccess = pageRes.data?.page_privilege === 1;
       setHasAccess(hasPageAccess);
 
-      // ── 2. Fetch the full access list for global-scope determination ──────────
-      //    Uses the existing /api/employee/:employee_id endpoint which returns
-      //    { accessList: [page_id, ...] }
-      const accessRes = await axios.get(`${API_BASE_URL}/api/employee/${empID}`);
-      const accessList = accessRes.data?.accessList ?? [];
-
-      // Count how many of the GLOBAL_PAGE_IDS this user has access to
-      const globalMatchCount = accessList.filter(id => GLOBAL_PAGE_IDS.includes(id)).length;
-      const qualifiesForGlobal = globalMatchCount > GLOBAL_ACCESS_THRESHOLD;
-
-      // Store the count so the scope badge can show it (optional debug info)
-      setGlobalAccessCount(globalMatchCount);
-      setUserQualifiesGlobal(qualifiesForGlobal);
 
     } catch (err) {
       console.error("Error checking access:", err);
       setHasAccess(false);
-      setUserQualifiesGlobal(false);
     }
   };
 
@@ -186,7 +147,6 @@ const ClassRoster = () => {
         setAdminData(res.data);
       } catch (err) {
         console.error("Error fetching admin data:", err);
-        // Keep default adminData; scope will be resolved below
       }
     };
 
@@ -194,53 +154,24 @@ const ClassRoster = () => {
   }, [user]);
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // STEP 2 — Determine scope
-  //
-  //  Priority rules (first match wins):
-  //   0. URL is in URL_SCOPE_MAP                              → pinned immediately
-  //   1. User has access to MORE THAN 10 of GLOBAL_PAGE_IDS  → GLOBAL
-  //   2. User has a dprtmnt_id in their admin profile         → DEPARTMENT
-  //   3. Fallback                                             → GLOBAL
+  // ─────────────────────────────────────────────────────────────────────────────
+  // STEP 3 — Fetch students for the assigned or selected department/curriculum
   // ─────────────────────────────────────────────────────────────────────────────
   useEffect(() => {
-    // Rule 0 — URL wins immediately, no need to wait for API data
-    if (urlForcedScope) {
-      setScope(urlForcedScope);
-      return;
-    }
-
-    // Rules 1-3 — data-driven fallback (used when rendered on an unmapped URL)
-    if (hasAccess === null) return; // checkAccess not done yet
-    if (!adminData) return; // fetchAdminData not done yet
-
-    if (userQualifiesGlobal) {
-      // Rule 1 — broad access → Global View regardless of department assignment
-      setScope("GLOBAL");
-    } else if (adminData?.dprtmnt_id) {
-      // Rule 2 — department-scoped registrar
-      setScope("DEPARTMENT");
-    } else {
-      // Rule 3 — no department assigned, limited access → still Global (no filter)
-      setScope("GLOBAL");
-    }
-  }, [urlForcedScope, hasAccess, adminData, userQualifiesGlobal]);
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // STEP 3 — Fetch students based on scope
-  // ─────────────────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (scope === null) return; // wait until scope is resolved
+    const departmentId = adminData?.dprtmnt_id || selectedDepartmentFilter;
+    if (!departmentId) return;
 
     const fetchStudents = async () => {
       try {
-        let url = `${API_BASE_URL}/api/student_number`;
+        const params = new URLSearchParams();
+        params.set("department_id", departmentId);
 
-        // If department-scoped, pass department_id as query param
-        // (backend must support ?department_id= filtering; falls back gracefully)
-        if (scope === "DEPARTMENT" && adminData?.dprtmnt_id) {
-          url += `?department_id=${adminData.dprtmnt_id}`;
+        const curriculumId = getRegistrarCurriculumId() || selectedProgramFilter;
+        if (curriculumId) {
+          params.set("curriculum_id", curriculumId);
         }
 
+        const url = `${API_BASE_URL}/api/student_number?${params.toString()}`;
         const res = await axios.get(url);
         setStudents(res.data);
       } catch (err) {
@@ -249,7 +180,7 @@ const ClassRoster = () => {
     };
 
     fetchStudents();
-  }, [scope, adminData]);
+  }, [adminData, selectedDepartmentFilter, selectedProgramFilter]);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // STEP 5 — Fetch supporting data (departments, programs, years, semesters)
@@ -285,26 +216,44 @@ const ClassRoster = () => {
   }, []);
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // STEP 6 — Apply UI restrictions based on scope
+  // STEP 6 — Apply UI defaults/restrictions based on department access
   // ─────────────────────────────────────────────────────────────────────────────
   useEffect(() => {
-    if (scope === null || !adminData?.dprtmnt_id) return;
-
-    if (scope === "DEPARTMENT") {
-      // Auto-set department filter to the admin's own department
+    if (adminData?.dprtmnt_id) {
       const deptId = adminData.dprtmnt_id;
       setSelectedDepartmentFilter(deptId);
 
-      // Filter programs to only those in this department
       const filtered = allCurriculums.filter(c => c.dprtmnt_id === deptId);
-      setCurriculumOptions(filtered.length > 0 ? filtered : allCurriculums);
-    } else if (scope === "GLOBAL" && department.length > 0 && !selectedDepartmentFilter) {
-      // GLOBAL: default to first department
-      const firstDept = department[0].dprtmnt_id;
-      setSelectedDepartmentFilter(firstDept);
-      setCurriculumOptions(allCurriculums.filter(c => c.dprtmnt_id === firstDept));
+      const options = filtered.length > 0 ? filtered : allCurriculums;
+      setCurriculumOptions(options);
+
+      if (!selectedProgramFilter && options[0]?.curriculum_id) {
+        setSelectedProgramFilter(options[0].curriculum_id);
+      }
+      return;
     }
-  }, [scope, adminData, allCurriculums, department]);
+
+    if (!selectedDepartmentFilter && department.length > 0) {
+      const firstDept = department[0].dprtmnt_id;
+      const filtered = allCurriculums.filter(c => c.dprtmnt_id === firstDept);
+      const options = filtered.length > 0 ? filtered : allCurriculums;
+
+      setSelectedDepartmentFilter(firstDept);
+      setCurriculumOptions(options);
+      setSelectedProgramFilter(options[0]?.curriculum_id || "");
+      return;
+    }
+
+    if (selectedDepartmentFilter) {
+      const filtered = allCurriculums.filter(c => c.dprtmnt_id === selectedDepartmentFilter);
+      const options = filtered.length > 0 ? filtered : allCurriculums;
+
+      setCurriculumOptions(options);
+      if (!selectedProgramFilter && options[0]?.curriculum_id) {
+        setSelectedProgramFilter(options[0].curriculum_id);
+      }
+    }
+  }, [adminData, allCurriculums, department, selectedDepartmentFilter, selectedProgramFilter]);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // Settings effect
@@ -345,10 +294,11 @@ const ClassRoster = () => {
 
   const handleDepartmentChange = (selectedDept) => {
     setSelectedDepartmentFilter(selectedDept);
-    setCurriculumOptions(
-      selectedDept ? allCurriculums.filter(o => o.dprtmnt_id === selectedDept) : allCurriculums
-    );
-    setSelectedProgramFilter("");
+    const filtered = selectedDept
+      ? allCurriculums.filter(o => o.dprtmnt_id === selectedDept)
+      : allCurriculums;
+    setCurriculumOptions(filtered);
+    setSelectedProgramFilter(filtered[0]?.curriculum_id || "");
     setCurrentPage(1);
   };
 
@@ -359,7 +309,7 @@ const ClassRoster = () => {
     .filter(s => {
       const matchCampus = selectedCampus === "" || String(s.campus) === String(selectedCampus);
       const matchDept = selectedDepartmentFilter === "" || s.dprtmnt_id === selectedDepartmentFilter;
-      const matchProgram = selectedProgramFilter === "" || s.program_id === selectedProgramFilter;
+      const matchProgram = selectedProgramFilter === "" || String(s.curriculum_id) === String(selectedProgramFilter);
       const matchYear = selectedSchoolYear === "" || String(s.year_id) === String(selectedSchoolYear);
       const matchSemester = selectedSchoolSemester === "" || String(s.semester_id) === String(selectedSchoolSemester);
       const matchStatus = selectedStatusFilter === ""
@@ -432,7 +382,7 @@ const ClassRoster = () => {
         </thead>
         <tbody>
           ${filteredStudents.map((s, i) => {
-      const prog = curriculumOptions.find(c => String(c.program_id) === String(s.program_id));
+      const prog = curriculumOptions.find(c => String(c.curriculum_id) === String(s.curriculum_id));
       const sem = semesters.find(sm => String(sm.semester_id) === String(s.semester_id));
       return `<tr>
               <td>${i + 1}</td>
@@ -460,7 +410,7 @@ const ClassRoster = () => {
   if (loading || hasAccess === null) return <LoadingOverlay open={loading} message="Loading..." />;
   if (!hasAccess) return <Unauthorized />;
 
-  const isDeptLocked = scope === "DEPARTMENT";
+  const isDeptLocked = Boolean(adminData?.dprtmnt_id);
 
   // ─────────────────────────────────────────────────────────────────────────────
   // Render
@@ -703,7 +653,7 @@ const ClassRoster = () => {
               </Box>
             </Box>
 
-            {/* Right column — department locked for dept-scoped admins */}
+            {/* Right column — department locked for assigned admins */}
             <Box display="flex" flexDirection="column" gap={2}>
               <Box display="flex" alignItems="center" gap={1}>
                 <Typography fontSize={13} sx={{ minWidth: "100px" }}>Department:</Typography>
@@ -734,9 +684,8 @@ const ClassRoster = () => {
                 <Typography fontSize={13} sx={{ minWidth: "100px" }}>Program:</Typography>
                 <FormControl size="small" sx={{ width: "400px" }}>
                   <Select value={selectedProgramFilter} onChange={e => { setSelectedProgramFilter(e.target.value); setCurrentPage(1); }} displayEmpty>
-                    <MenuItem value="">All Programs</MenuItem>
                     {curriculumOptions.map(p => (
-                      <MenuItem key={p.curriculum_id} value={p.program_id}>
+                      <MenuItem key={p.curriculum_id} value={p.curriculum_id}>
                         {p.program_code} - {p.program_description}
                       </MenuItem>
                     ))}

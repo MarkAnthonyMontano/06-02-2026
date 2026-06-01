@@ -32,6 +32,13 @@ import LoadingOverlay from "../components/LoadingOverlay";
 import API_BASE_URL from "../apiConfig";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AddIcon from '@mui/icons-material/Add';
+import SchoolIcon from "@mui/icons-material/School";
+import PersonIcon from "@mui/icons-material/Person";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import ListAltIcon from "@mui/icons-material/ListAlt";
+import GradeIcon from "@mui/icons-material/Grade";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
+import { useNavigate } from "react-router-dom";
 import { postAuditEvent } from "../utils/auditEvents";
 
 /* ─── Design tokens ─── */
@@ -59,7 +66,7 @@ const TOKEN = {
 };
 
 /* ─── Tiny helpers ─── */
-const Card = ({ children, sx = {} }) => (
+const Card = ({ children, sx = {}, ...rest }) => (
   <Box
     sx={{
       backgroundColor: TOKEN.surface,
@@ -67,6 +74,7 @@ const Card = ({ children, sx = {} }) => (
       overflow: "hidden",
       ...sx,
     }}
+    {...rest}
   >
     {children}
   </Box>
@@ -153,12 +161,12 @@ const setStorageValue = (key, value) => {
   else localStorage.setItem(key, value);
 };
 
-const formatStudentProgram = (courseCode, courseDescription, sectionDescription) => {
+const formatStudentCurriculum = (yearDesc, courseCode, courseDescription) => {
+  const year = cleanDisplayValue(yearDesc);
   const code = cleanDisplayValue(courseCode);
   const description = cleanDisplayValue(courseDescription);
-  const section = cleanDisplayValue(sectionDescription);
-  const program = joinDisplayValues(code ? `(${code})` : "", description);
-  return [program, section].filter(Boolean).join(" · ");
+  const program = code || description;
+  return [year, program].filter(Boolean).join(" - ");
 };
 
 const formatSection = (programCode, description) =>
@@ -177,6 +185,11 @@ const logStudentBasicInfoSearch = async ({ studentNumber, firstName, middleName,
     console.error("Student search audit failed:", err);
   }
 };
+
+const getStudentSearchErrorMessage = (error) =>
+  error?.response?.data?.message ||
+  error?.response?.data?.error ||
+  "Unable to search student right now. Please try again.";
 
 const CourseTagging = () => {
   const settings = useContext(SettingsContext);
@@ -237,6 +250,42 @@ const CourseTagging = () => {
         "unknown",
       "x-audit-actor-role": userRole || localStorage.getItem("role") || "registrar",
     },
+  };
+
+  const tabs = [
+    { label: "Student List", to: "/student_list", icon: <SchoolIcon fontSize="large" /> },
+    { label: "Applicant Form", to: "/readmission_dashboard1", icon: <PersonIcon fontSize="large" /> },
+    { label: "Submitted Documents", to: "/submitted_documents", icon: <AssignmentIcon fontSize="large" /> },
+    { label: "Course Tagging", to: "/course_tagging", icon: <AddIcon fontSize="large" /> },
+    { label: "Search Certificate of Registration", to: "/search_cor", icon: <ListAltIcon fontSize="large" /> },
+    { label: "Report of Grades", to: "/report_of_grades", icon: <GradeIcon fontSize="large" /> },
+    { label: "Transcript of Records", to: "/transcript_of_records", icon: <ReceiptLongIcon fontSize="large" /> },
+  ];
+
+  const navigate = useNavigate();
+  const [activeStep, setActiveStep] = useState(3);
+
+  const handleStepClick = (index, to) => {
+    setActiveStep(index);
+    const pid =
+      personID ||
+      sessionStorage.getItem("edit_person_id") ||
+      sessionStorage.getItem("admin_edit_person_id");
+    const sn =
+      studentNumber ||
+      sessionStorage.getItem("edit_student_number") ||
+      localStorage.getItem("studentNumber");
+
+    if (pid) {
+      sessionStorage.setItem("edit_person_id", String(pid));
+      if (sn) sessionStorage.setItem("edit_student_number", String(sn));
+      navigate(`${to}?person_id=${pid}`);
+    } else if (sn) {
+      sessionStorage.setItem("edit_student_number", String(sn));
+      navigate(`${to}?student_number=${sn}`);
+    } else {
+      navigate(to);
+    }
   };
 
   useEffect(() => {
@@ -308,7 +357,8 @@ const CourseTagging = () => {
   const [currId, setCurr] = useState(null);
   const [courseCode, setCourseCode] = useState("");
   const [courseDescription, setCourseDescription] = useState("");
-  const [sectionDescription, setSectionDescription] = useState("");
+  const [curriculumYear, setCurriculumYear] = useState("");
+  const [, setSectionDescription] = useState("");
   const [sections, setSections] = useState([]);
   const [selectedSection, setSelectedSection] = useState("");
   const [loading, setLoading] = useState(true);
@@ -520,12 +570,15 @@ const CourseTagging = () => {
     if (!studentNumber.trim()) { setSnack({ open: true, message: "Please fill in the student number", severity: "warning" }); return; }
     try {
       const response = await axios.post(`${API_BASE_URL}/student-tagging`, { studentNumber }, { headers: { "Content-Type": "application/json" } });
-      const { token2, isEnrolled, person_id2, studentNumber: studentNum, section, activeCurriculum: effectiveProgram, yearLevel, courseCode: courseCode, courseDescription: courseDescription, firstName: first_name, middleName: middle_name, lastName: last_name, applyingAs: applyingAsValue } = response.data;
+      const { token2, isEnrolled, person_id2, studentNumber: studentNum, section, activeCurriculum: effectiveProgram, yearLevel, yearDesc, courseCode: courseCode, courseDescription: courseDescription, firstName: first_name, middleName: middle_name, lastName: last_name, applyingAs: applyingAsValue } = response.data;
       setStorageValue("token2", token2); setStorageValue("person_id2", person_id2); setStorageValue("studentNumber", studentNum); setStorageValue("activeCurriculum", effectiveProgram); setStorageValue("yearLevel", yearLevel); setStorageValue("courseCode", courseCode); setStorageValue("courseDescription", courseDescription); setStorageValue("firstName", first_name); setStorageValue("middleName", middle_name); setStorageValue("lastName", last_name); setStorageValue("section", section); setStorageValue("isEnrolled", isEnrolled);
-      setUserId(cleanDisplayValue(studentNum)); setUserFirstName(cleanDisplayValue(first_name)); setUserMiddleName(cleanDisplayValue(middle_name)); setUserLastName(cleanDisplayValue(last_name)); setApplyingAs(cleanDisplayValue(applyingAsValue)); setCurr(cleanDisplayValue(effectiveProgram)); setCourseCode(cleanDisplayValue(courseCode)); setCourseDescription(cleanDisplayValue(courseDescription)); setPersonID(cleanDisplayValue(person_id2)); setSectionDescription(cleanDisplayValue(section)); setIsEnrolled(isEnrolled);
+      setUserId(cleanDisplayValue(studentNum)); setUserFirstName(cleanDisplayValue(first_name)); setUserMiddleName(cleanDisplayValue(middle_name)); setUserLastName(cleanDisplayValue(last_name)); setApplyingAs(cleanDisplayValue(applyingAsValue)); setCurr(cleanDisplayValue(effectiveProgram)); setCourseCode(cleanDisplayValue(courseCode)); setCourseDescription(cleanDisplayValue(courseDescription)); setCurriculumYear(cleanDisplayValue(yearDesc)); setPersonID(cleanDisplayValue(person_id2)); setSectionDescription(cleanDisplayValue(section)); setIsEnrolled(isEnrolled);
       await logStudentBasicInfoSearch({ studentNumber: studentNum, firstName: first_name, middleName: middle_name, lastName: last_name });
       setSnack({ open: true, message: "Student found and authenticated!", severity: "success" });
-    } catch (error) { setApplyingAs(""); setUserId(null); setCurr(null); setCourses([]); setEnrolled([]); setIsEnrolled(false); setSectionDescription(""); setSnack({ open: true, message: "Student not found or error processing request.", severity: "error" }); }
+    } catch (error) {
+      setApplyingAs(""); setUserId(null); setCurr(null); setCourses([]); setEnrolled([]); setIsEnrolled(false); setCurriculumYear(""); setSectionDescription("");
+      setSnack({ open: true, message: getStudentSearchErrorMessage(error), severity: "error" });
+    }
   };
 
   useEffect(() => {
@@ -730,6 +783,65 @@ const CourseTagging = () => {
 
 
 
+      {/* Navigation tabs */}
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "space-between",
+          flexWrap: "nowrap",
+          width: "100%",
+          gap: 2,
+        }}
+      >
+        {tabs.map((tab, index) => (
+          <Card
+            key={tab.to}
+            onClick={() => handleStepClick(index, tab.to)}
+            sx={{
+              flex: `1 1 ${100 / tabs.length}%`,
+              height: 135,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+              borderRadius: 2,
+              border: `1px solid ${borderColor}`,
+              backgroundColor:
+                activeStep === index
+                  ? settings?.header_color || "#1976d2"
+                  : "#E8C999",
+              color: activeStep === index ? "#fff" : "#000",
+              boxShadow:
+                activeStep === index
+                  ? "0px 4px 10px rgba(0,0,0,0.3)"
+                  : "0px 2px 6px rgba(0,0,0,0.15)",
+              transition: "0.3s ease",
+              "&:hover": {
+                backgroundColor: activeStep === index ? "#000000" : "#f5d98f",
+              },
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+              }}
+            >
+              <Box sx={{ fontSize: 40, mb: 1 }}>{tab.icon}</Box>
+              <Typography
+                sx={{ fontSize: 14, fontWeight: "bold", textAlign: "center" }}
+              >
+                {tab.label}
+              </Typography>
+            </Box>
+          </Card>
+        ))}
+      </Box>
+
+      <br />
+      <br />
+
       {/* ── DEPARTMENT SELECTOR ── */}
       <Card sx={{ mb: 3, border: `1px solid ${borderColor}`, textAlign: "center" }}>
         <SectionHeader headerColor={headerColor}>Select Department</SectionHeader>
@@ -834,11 +946,10 @@ const CourseTagging = () => {
                     Name: {joinDisplayValues(first_name, middle_name, last_name)}
                   </Typography>
                   <Typography sx={{ fontSize: "11px", color: TOKEN.textMid }}>
-                    {formatStudentProgram(courseCode, courseDescription, sectionDescription)
-                      ? isenrolled
-                        ? formatStudentProgram(courseCode, courseDescription, sectionDescription)
-                        : "Not currently enrolled"
-                      : "—"}
+                    {formatStudentCurriculum(curriculumYear, courseCode, courseDescription) || "—"}
+                  </Typography>
+                  <Typography sx={{ fontSize: "11px", color: TOKEN.textMid }}>
+                    {isenrolled ? "Currently Enrolled" : "Currently Not Enrolled"}
                   </Typography>
                 </Box>
                 {isenrolled && (
@@ -922,7 +1033,7 @@ const CourseTagging = () => {
                     >
 
                       <StyledTd sx={{ fontWeight: 700, whiteSpace: "nowrap", border: `1px solid ${borderColor}`, textAlign: "center" }}>{c.course_code}</StyledTd>
-                      <StyledTd sx={{ textAlign: "left", px: 1.5, maxWidth: 180, border: `1px solid ${borderColor}`, textAlign: "center" }}>{c.course_description}</StyledTd>
+                      <StyledTd sx={{ px: 1.5, maxWidth: 180, border: `1px solid ${borderColor}`, textAlign: "center" }}>{c.course_description}</StyledTd>
                       <StyledTd sx={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>{c.course_unit}</StyledTd>
                       <StyledTd sx={{ fontSize: "11px", color: TOKEN.textMid, border: `1px solid ${borderColor}`, textAlign: "center" }}>
                         {c.prereq ? c.prereq.split(",").map((p) => p.trim()).join(", ") : "—"}

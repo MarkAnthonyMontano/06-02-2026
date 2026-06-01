@@ -485,8 +485,8 @@ const StudentListForEnrollment = () => {
             );
 
             const matchesProgram = selectedProgramFilter === "" ||
-                String(programInfo?.program_id ?? "") === String(selectedProgramFilter) ||
-                String(personData.program_id ?? "") === String(selectedProgramFilter);
+                String(personData.program ?? personData.curriculum_id ?? "") === String(selectedProgramFilter) ||
+                String(programInfo?.curriculum_id ?? "") === String(selectedProgramFilter);
 
             const matchesDepartment =
                 selectedDepartmentFilter === "" ||
@@ -593,8 +593,8 @@ const StudentListForEnrollment = () => {
         const assignedCurriculum = curriculumOptions.find((prog) =>
             isRegistrarCurriculumMatch(prog.curriculum_id)
         );
-        if (assignedCurriculum?.program_id) {
-            setSelectedProgramFilter(assignedCurriculum.program_id);
+        if (assignedCurriculum?.curriculum_id) {
+            setSelectedProgramFilter(assignedCurriculum.curriculum_id);
         }
     }, [curriculumOptions, isProgramLocked]);
 
@@ -1147,7 +1147,7 @@ const StudentListForEnrollment = () => {
                                 >
                                     {!isProgramLocked && <MenuItem value="">All Programs</MenuItem>}
                                     {curriculumOptions.map((prog) => (
-                                        <MenuItem key={prog.curriculum_id} value={prog.program_id}>
+                                        <MenuItem key={prog.curriculum_id} value={prog.curriculum_id}>
                                             {prog.program_code} - {prog.program_description}
                                         </MenuItem>
                                     ))}

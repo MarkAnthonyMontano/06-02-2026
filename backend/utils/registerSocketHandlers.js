@@ -5114,6 +5114,22 @@ WHERE proctor LIKE ?
   // 09/16/2025
   app.get("/api/student_number", async (req, res) => {
     try {
+      const { department_id, curriculum_id } = req.query;
+      const filters = [];
+      const params = [];
+
+      if (department_id) {
+        filters.push("dpt.dprtmnt_id = ?");
+        params.push(department_id);
+      }
+
+      if (curriculum_id) {
+        filters.push("es.curriculum_id = ?");
+        params.push(curriculum_id);
+      }
+
+      const whereClause = filters.length ? `WHERE ${filters.join(" AND ")}` : "";
+
       const [rows] = await db3.execute(`
       SELECT DISTINCT
         snt.student_number,
@@ -5130,6 +5146,17 @@ WHERE proctor LIKE ?
         dpt.dprtmnt_code,
         es.status,
         es.is_regular,
+        (
+          SELECT
+            CASE
+              WHEN COUNT(es2.is_regular) = 0 THEN NULL
+              WHEN MIN(es2.is_regular) = 0 THEN 0
+              ELSE 1
+            END
+          FROM enrolled_subject AS es2
+          WHERE es2.student_number = snt.student_number
+            AND es2.active_school_year_id = es.active_school_year_id
+        ) AS official_is_regular,
         sy.year_id,
         sy.semester_id,
         es.en_remarks,
@@ -5147,8 +5174,9 @@ WHERE proctor LIKE ?
         INNER JOIN student_numbering_table AS snt ON es.student_number = snt.student_number
         INNER JOIN person_table AS pst ON snt.person_id = pst.person_id
         INNER JOIN dprtmnt_curriculum_table AS dct ON cmt.curriculum_id = dct.curriculum_id
-        INNER JOIN dprtmnt_table AS dpt ON dct.dprtmnt_id = dpt.dprtmnt_id;
-    `);
+        INNER JOIN dprtmnt_table AS dpt ON dct.dprtmnt_id = dpt.dprtmnt_id
+        ${whereClause}
+    `, params);
 
       if (rows.length === 0) {
         return res.status(404).json({ error: "No student data found" });

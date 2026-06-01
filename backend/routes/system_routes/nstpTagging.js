@@ -59,18 +59,20 @@ router.get("/get_student_per_section", async (req, res) => {
       es.student_number, p.first_name, p.last_name,
       pgt.program_code, pgt.program_id, pgt.program_description,
       s.student_number,
-      es.year_level AS year_level_id,
+      sst.year_level_id,
       ylt.year_level_description
       FROM enrolled_subject es
       JOIN student_numbering_table s ON es.student_number = s.student_number
       JOIN person_table p ON s.person_id = p.person_id
+      JOIN student_status_table sst ON es.student_number = sst.student_number 
+      AND es.active_school_year_id = sst.active_school_year_id
       JOIN curriculum_table ct ON es.curriculum_id = ct.curriculum_id
       JOIN program_table pgt ON ct.program_id = pgt.program_id
-      LEFT JOIN year_level_table ylt ON es.year_level = ylt.year_level_id
+      LEFT JOIN year_level_table ylt ON sst.year_level_id = ylt.year_level_id
       WHERE es.department_section_id = ? AND es.active_school_year_id = ? AND course_id IN (
         SELECT course_id FROM course_table WHERE course_code IN ('NSTPROG1', 'NSTPROG2')
       )
-      ${year_level_id ? "AND es.year_level = ?" : ""}
+      ${year_level_id ? "AND sst.year_level_id = ?" : ""}
       `,
       year_level_id
         ? [department_section_id, active_school_year_id, year_level_id]
@@ -102,7 +104,7 @@ router.get("/get_nstp_tagged_student", async (req, res) => {
         pgt.program_id,
         pgt.program_description,
         s.student_number,
-        es.year_level AS year_level_id,
+        sst.year_level_id,
         ylt.year_level_description,
         es.component
       FROM enrolled_subject es
@@ -110,12 +112,14 @@ router.get("/get_nstp_tagged_student", async (req, res) => {
       JOIN person_table p ON s.person_id = p.person_id
       JOIN curriculum_table ct ON es.curriculum_id = ct.curriculum_id
       JOIN program_table pgt ON ct.program_id = pgt.program_id
-      LEFT JOIN year_level_table ylt ON es.year_level = ylt.year_level_id
+      JOIN student_status_table sst ON es.student_number = sst.student_number 
+      AND es.active_school_year_id = sst.active_school_year_id
+      LEFT JOIN year_level_table ylt ON sst.year_level_id = ylt.year_level_id
       WHERE es.department_section_id = ?
         AND es.active_school_year_id = ?
         AND es.component IS NOT NULL
         AND es.component != 0
-        ${year_level_id ? "AND es.year_level = ?" : ""}
+        ${year_level_id ? "AND sst.year_level_id = ?" : ""}
         AND es.course_id IN (
           SELECT course_id 
           FROM course_table 
@@ -139,6 +143,7 @@ router.put("/enroll_nstp_component", async (req, res) => {
     department_section_id,
     active_school_year_id,
     curriculum_id,
+    year_level_id,
     nstp_type,
   } = req.body;
 
@@ -152,23 +157,38 @@ router.put("/enroll_nstp_component", async (req, res) => {
       return res.status(400).json({ error: "Missing required parameters" });
     }
 
+    const yearLevelFilter = year_level_id
+      ? `AND student_number IN (
+          SELECT student_number
+          FROM student_status_table
+          WHERE active_school_year_id = ? AND year_level_id = ?
+        )`
+      : "";
+
     const sql = `
       UPDATE enrolled_subject
       SET component = ?
       WHERE student_number IN (
         SELECT student_number FROM enrolled_subject
         WHERE department_section_id = ? AND active_school_year_id = ? AND curriculum_id = ?
+        ${yearLevelFilter}
       ) AND course_id IN (
         SELECT course_id FROM course_table WHERE course_code IN ('NSTPROG1', 'NSTPROG2')
       )
     `;
 
-    const [result] = await db3.execute(sql, [
+    const params = [
       nstp_type,
       department_section_id,
       active_school_year_id,
       curriculum_id,
-    ]);
+    ];
+
+    if (year_level_id) {
+      params.push(active_school_year_id, year_level_id);
+    }
+
+    const [result] = await db3.execute(sql, params);
     if (result.affectedRows > 0) {
       const { actorId, actorRole } = getAuditActor(req);
       const roleLabel = formatAuditActorRole(actorRole);
@@ -254,7 +274,7 @@ router.put("/enroll_nstp_component/:student_number", async (req, res) => {
 });
 
 router.put("/unenroll_nstp_component", async (req, res) => {
-  const { department_section_id, active_school_year_id, curriculum_id } =
+  const { department_section_id, active_school_year_id, curriculum_id, year_level_id } =
     req.body;
 
   try {
@@ -262,19 +282,35 @@ router.put("/unenroll_nstp_component", async (req, res) => {
       return res.status(400).json({ error: "Missing required parameters" });
     }
 
+    const yearLevelFilter = year_level_id
+      ? `AND student_number IN (
+          SELECT student_number
+          FROM student_status_table
+          WHERE active_school_year_id = ? AND year_level_id = ?
+        )`
+      : "";
+
     const sql = `
       UPDATE enrolled_subject
       SET component = 0
-      WHERE department_section_id = ? AND active_school_year_id = ? AND curriculum_id = ? AND course_id IN (
+      WHERE department_section_id = ? AND active_school_year_id = ? AND curriculum_id = ?
+      ${yearLevelFilter}
+      AND course_id IN (
         SELECT course_id FROM course_table WHERE course_code IN ('NSTPROG1', 'NSTPROG2')
       )
     `;
 
-    const [result] = await db3.execute(sql, [
+    const params = [
       department_section_id,
       active_school_year_id,
       curriculum_id,
-    ]);
+    ];
+
+    if (year_level_id) {
+      params.push(active_school_year_id, year_level_id);
+    }
+
+    const [result] = await db3.execute(sql, params);
     if (result.affectedRows > 0) {
       const { actorId, actorRole } = getAuditActor(req);
       const roleLabel = formatAuditActorRole(actorRole);

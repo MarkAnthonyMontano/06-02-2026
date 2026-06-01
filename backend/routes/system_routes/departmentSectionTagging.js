@@ -129,11 +129,13 @@ router.get('/get_student_per_curriculum', async (req, res) => {
 // FIX: added es.department_section_id to SELECT so the frontend can use it
 //      when sending the untag request — without it, actualSectionId was undefined.
 router.get('/get_student_already_tagged', async (req, res) => {
-  const { curriculum_id, active_school_year_id, year_level_id } = req.query;
-  console.log("Received params - Curriculum ID:", curriculum_id, "Active School Year ID:", active_school_year_id, "Year Level ID:", year_level_id);
+  const { curriculum_id, active_school_year_id, department_section_id, year_level_id } = req.query;
+  console.log("Received params - Curriculum ID:", curriculum_id, "Active School Year ID:", active_school_year_id, "Department Section ID:", department_section_id, "Year Level ID:", year_level_id);
   try {
     const params = [curriculum_id, active_school_year_id];
+    const sectionClause = department_section_id ? "AND es.department_section_id = ?" : "";
     const yearLevelClause = year_level_id ? "AND sst.year_level_id = ?" : "";
+    if (department_section_id) params.push(department_section_id);
     if (year_level_id) params.push(year_level_id);
 
     const [rows] = await db3.query(
@@ -161,6 +163,7 @@ router.get('/get_student_already_tagged', async (req, res) => {
       LEFT JOIN section_table st ON dst.section_id = st.id
       WHERE es.curriculum_id = ? AND es.active_school_year_id = ?
         AND (es.department_section_id IS NOT NULL AND es.department_section_id != 0)
+      ${sectionClause}
       ${yearLevelClause}
       GROUP BY es.student_number
       `,

@@ -67,6 +67,78 @@ const getEnrolledSubjectLabel = async (enrolledSubjectId) => {
   };
 };
 
+const getActiveSchoolYearId = async (requestedSchoolYearId) => {
+  if (requestedSchoolYearId) return requestedSchoolYearId;
+
+  const [rows] = await db3.query(
+    "SELECT id FROM active_school_year_table WHERE astatus = 1 LIMIT 1",
+  );
+
+  return rows?.[0]?.id || null;
+};
+
+const getStudentSearchFailure = async ({ studentNumber, dprtmntId, activeSchoolYearId }) => {
+  const [studentRows] = await db3.query(
+    `SELECT sn.student_number, ptbl.program
+     FROM student_numbering_table AS sn
+     LEFT JOIN person_table AS ptbl ON sn.person_id = ptbl.person_id
+     WHERE sn.student_number = ?
+     LIMIT 1`,
+    [studentNumber],
+  );
+
+  if (studentRows.length === 0) {
+    return "Student record was not found. Please check the student number.";
+  }
+
+  const effectiveSchoolYearId = await getActiveSchoolYearId(activeSchoolYearId);
+  if (!effectiveSchoolYearId) {
+    return "No active academic year is configured. Please set an active academic year first.";
+  }
+
+  const [statusRows] = await db3.query(
+    `SELECT ss.student_number, ss.active_curriculum, ss.year_level_id, ptbl.program
+     FROM student_status_table AS ss
+     LEFT JOIN student_numbering_table AS sn ON ss.student_number = sn.student_number
+     LEFT JOIN person_table AS ptbl ON sn.person_id = ptbl.person_id
+     WHERE ss.student_number = ?
+       AND (ss.active_school_year_id = 0 OR ss.active_school_year_id = ?)`,
+    [studentNumber, effectiveSchoolYearId],
+  );
+
+  if (statusRows.length === 0) {
+    return "This student has no student status record in the current academic year.";
+  }
+
+  const studentStatus = statusRows[0];
+  const effectiveCurriculum = studentStatus.active_curriculum || studentStatus.program;
+
+  if (!effectiveCurriculum || Number(effectiveCurriculum) === 0) {
+    return "This student has no curriculum/program assigned yet.";
+  }
+
+  if (!studentStatus.year_level_id) {
+    return "This student has no year level assigned for the current academic year.";
+  }
+
+  if (dprtmntId != null) {
+    const [departmentRows] = await db3.query(
+      `SELECT dct.curriculum_id
+       FROM dprtmnt_curriculum_table AS dct
+       WHERE dct.curriculum_id = ?
+         AND dct.dprtmnt_id = ?
+       LIMIT 1`,
+      [effectiveCurriculum, dprtmntId],
+    );
+
+    if (departmentRows.length === 0) {
+      return "This student is not assigned to your department or curriculum.";
+    }
+  }
+
+  return "Student record could not be loaded. Please check the student's academic setup.";
+};
+
 // YEAR LEVEL TABLE
 router.get("/get_year_level", async (req, res) => {
   const query = "SELECT * FROM year_level_table";
@@ -751,7 +823,11 @@ router.post("/student-tagging", async (req, res) => {
     const [results] = await db3.query(sql, queryParams);
 
     if (results.length === 0) {
-      return res.status(400).json({ message: "Invalid Student Number" });
+      const message = await getStudentSearchFailure({
+        studentNumber,
+        activeSchoolYearId: active_school_year_id,
+      });
+      return res.status(404).json({ message });
     }
 
     const student = results[0];
@@ -959,7 +1035,12 @@ router.post("/student-tagging/dprtmnt", async (req, res) => {
     const [results] = await db3.query(sql, queryParams);
 
     if (results.length === 0) {
-      return res.status(400).json({ message: "Invalid Student Number" });
+      const message = await getStudentSearchFailure({
+        studentNumber,
+        dprtmntId,
+        activeSchoolYearId: active_school_year_id,
+      });
+      return res.status(404).json({ message });
     }
 
     const student = results[0];
@@ -1101,9 +1182,9 @@ router.get("/enrolled_courses/:userId/:currId", async (req, res) => {
         c.lab_unit,
         c.lec_unit,
         ds.id AS department_section_id,
-        IFNULL(pt.program_code, 'NOT') AS program_code,
-        IFNULL(pt.program_description, 'CURRENTLY') AS program_description,
-        IFNULL(st.description, 'ENROLLED') AS section,
+        IFNULL(pt.program_code, 'TBA') AS program_code,
+        IFNULL(pt.program_description, 'TBA') AS program_description,
+        IFNULL(st.description, 'TBA') AS section,
         IFNULL(rd.description, 'TBA') AS day_description,
         IFNULL(tt.school_time_start, 'TBA') AS school_time_start,
         IFNULL(tt.school_time_end, 'TBA') AS school_time_end,
@@ -1118,7 +1199,7 @@ router.get("/enrolled_courses/:userId/:currId", async (req, res) => {
         ) AS number_of_enrolled
 
       FROM enrolled_subject AS es
-      LEFT JOIN course_table AS c
+      INNER JOIN course_table AS c
         ON c.course_id = es.course_id
       LEFT JOIN dprtmnt_section_table AS ds
         ON ds.id = es.department_section_id
@@ -1143,6 +1224,7 @@ router.get("/enrolled_courses/:userId/:currId", async (req, res) => {
       WHERE es.student_number = ?
         AND es.active_school_year_id = ?
         AND es.curriculum_id = ?
+        AND COALESCE(NULLIF(TRIM(c.course_code), ''), NULLIF(TRIM(c.course_description), '')) IS NOT NULL
       ORDER BY c.course_id ASC;
     `;
 
