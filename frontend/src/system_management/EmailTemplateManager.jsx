@@ -558,7 +558,17 @@ export default function EmailTemplateManager() {
               </TableRow>
             </TableHead>
 
-            <TableBody>
+            <TableBody
+              sx={{
+                border: `1px solid ${borderColor}`,
+                "& .MuiTableRow-root:nth-of-type(odd)": {
+                  backgroundColor: "#ffffff",
+                },
+                "& .MuiTableRow-root:nth-of-type(even)": {
+                  backgroundColor: "lightgray",
+                },
+              }}
+            >
               {rows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} align="center" sx={{ border: `1px solid ${borderColor}` }}>
@@ -955,7 +965,7 @@ export default function EmailTemplateManager() {
         >
           <Button
             onClick={() => setOpenFormDialog(false)}
-          color="error"
+            color="error"
             variant="outlined"
           >
             Cancel

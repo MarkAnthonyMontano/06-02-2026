@@ -1017,7 +1017,17 @@ const AssignEntranceExam = () => {
               </TableRow>
             </TableHead>
 
-            <TableBody>
+        <TableBody
+                 sx={{
+                   border: `1px solid ${borderColor}`,
+                   "& .MuiTableRow-root:nth-of-type(odd)": {
+                     backgroundColor: "#ffffff",
+                   },
+                   "& .MuiTableRow-root:nth-of-type(even)": {
+                     backgroundColor: "lightgray",
+                   },
+                 }}
+               >
               {paginatedSchedules.map((s, index) => (
                 <TableRow key={`${s.id}-${s.day_description}`}>
                   <TableCell align="center" sx={cellStyle}>{index + 1}</TableCell>

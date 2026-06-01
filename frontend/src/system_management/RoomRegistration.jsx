@@ -866,7 +866,17 @@ const RoomRegistration = () => {
                 )}
               </TableRow>
             </TableHead>
-            <TableBody>
+      <TableBody
+                 sx={{
+                   border: `1px solid ${borderColor}`,
+                   "& .MuiTableRow-root:nth-of-type(odd)": {
+                     backgroundColor: "#ffffff",
+                   },
+                   "& .MuiTableRow-root:nth-of-type(even)": {
+                     backgroundColor: "lightgray",
+                   },
+                 }}
+               >
               {paginatedRooms.map((room, index) => (
                 <TableRow key={index}>
                   <TableCell sx={{ border: `1px solid ${borderColor}` }}>

@@ -32,15 +32,15 @@ const FeeRow = ({ label, amount, bold, red, large, borderColor }) => (
 );
 
 const StudentBalanceInfo = () => {
-  const settings   = useContext(SettingsContext);
-  const navigate   = useNavigate();
-  const location   = useLocation();
+  const settings = useContext(SettingsContext);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
 
-  const [student,       setStudent]       = useState(location.state?.student       || null);
+  const [student, setStudent] = useState(location.state?.student || null);
   const [assessmentRow, setAssessmentRow] = useState(location.state?.assessmentRow || null);
-  const [loading,       setLoading]       = useState(!location.state?.assessmentRow);
-  const [isMobile,      setIsMobile]      = useState(window.innerWidth < 768);
+  const [loading, setLoading] = useState(!location.state?.assessmentRow);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -48,7 +48,7 @@ const StudentBalanceInfo = () => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const titleColor  = settings?.title_color  || "#000";
+  const titleColor = settings?.title_color || "#000";
   const borderColor = settings?.border_color || "#000";
   const headerColor = settings?.header_color || "#990000";
 
@@ -62,11 +62,11 @@ const StudentBalanceInfo = () => {
         setStudent(data.student || null);
         const activeSchoolYearId = searchParams.get("active_school_year_id");
         const schoolYear = searchParams.get("school_year");
-        const semester   = searchParams.get("semester");
+        const semester = searchParams.get("semester");
         const match = (data.rows || []).find((row) => {
           if (activeSchoolYearId) return String(row.active_school_year_id || "") === activeSchoolYearId;
           return String(row.school_year || "") === String(schoolYear || "") &&
-                 String(row.semester    || "") === String(semester   || "");
+            String(row.semester || "") === String(semester || "");
         });
         setAssessmentRow(match || null);
       } catch (error) {
@@ -84,9 +84,9 @@ const StudentBalanceInfo = () => {
   const fees = assessmentRow?.fees || {};
 
   const totals = useMemo(() => {
-    const courseUnits  = subjects.reduce((sum, s) => sum + Number(s.course_unit || 0), 0);
-    const lectureFees  = subjects.reduce((sum, s) => sum + Number(s.lec_fee     || 0), 0);
-    const labFees      = subjects.reduce((sum, s) => sum + Number(s.lab_fee     || 0), 0);
+    const courseUnits = subjects.reduce((sum, s) => sum + Number(s.course_unit || 0), 0);
+    const lectureFees = subjects.reduce((sum, s) => sum + Number(s.lec_fee || 0), 0);
+    const labFees = subjects.reduce((sum, s) => sum + Number(s.lab_fee || 0), 0);
     return { courseUnits, lectureFees, labFees };
   }, [subjects]);
 
@@ -128,9 +128,9 @@ const StudentBalanceInfo = () => {
           }}>
             {[
               { label: "Student Name", value: student ? `${student.last_name}, ${student.first_name} ${student.middle_name || ""}` : "" },
-              { label: "Student No.",  value: student?.student_number || "" },
-              { label: "Term",         value: `${assessmentRow.school_year} - ${Number(assessmentRow.school_year) + 1} / ${assessmentRow.semester}` },
-              { label: "Year Level",   value: assessmentRow.year_level },
+              { label: "Student No.", value: student?.student_number || "" },
+              { label: "Term", value: `${assessmentRow.school_year} - ${Number(assessmentRow.school_year) + 1} / ${assessmentRow.semester}` },
+              { label: "Year Level", value: assessmentRow.year_level },
             ].map(({ label, value }) => (
               <Box key={label} sx={{ minWidth: { xs: "45%", sm: "auto" }, flex: "1 1 auto" }}>
                 <Typography sx={{ fontWeight: 700, fontSize: 12, color: "#555" }}>{label}</Typography>
@@ -190,7 +190,7 @@ const StudentBalanceInfo = () => {
 
                 {Number(fees.discountAmount || 0) > 0 && (
                   <>
-                    <FeeRow label="Gross Assessment"     amount={money(fees.originalGrandTotal)} bold borderColor={borderColor} />
+                    <FeeRow label="Gross Assessment" amount={money(fees.originalGrandTotal)} bold borderColor={borderColor} />
                     <FeeRow label="Discount / Scholarship" amount={`-${money(fees.discountAmount)}`} bold red borderColor={borderColor} />
                   </>
                 )}
@@ -205,29 +205,39 @@ const StudentBalanceInfo = () => {
               <Table size="small">
                 <TableHead>
                   <TableRow sx={{ backgroundColor: headerColor }}>
-                    {["#","Course Code","Description","Units","Lec Fee","Lab Fee","Total"].map((h) => (
+                    {["#", "Course Code", "Description", "Units", "Lec Fee", "Lab Fee", "Total"].map((h) => (
                       <TableCell key={h} sx={{ color: "white", fontWeight: "bold", border: `1px solid ${borderColor}`, textAlign: "center" }}>{h}</TableCell>
                     ))}
                   </TableRow>
                 </TableHead>
-                <TableBody>
+                <TableBody
+                  sx={{
+                    border: `1px solid ${borderColor}`,
+                    "& .MuiTableRow-root:nth-of-type(odd)": {
+                      backgroundColor: "#ffffff",
+                    },
+                    "& .MuiTableRow-root:nth-of-type(even)": {
+                      backgroundColor: "lightgray",
+                    },
+                  }}
+                >
                   {subjects.map((subject, index) => (
                     <TableRow key={`${subject.course_id}-${index}`}>
                       <TableCell align="center" sx={{ border: `1px solid ${borderColor}` }}>{index + 1}</TableCell>
                       <TableCell sx={{ border: `1px solid ${borderColor}` }}>{subject.course_code}</TableCell>
                       <TableCell sx={{ border: `1px solid ${borderColor}` }}>{subject.course_description}</TableCell>
                       <TableCell align="center" sx={{ border: `1px solid ${borderColor}` }}>{Number(subject.course_unit).toString()}</TableCell>
-                      <TableCell align="right"  sx={{ border: `1px solid ${borderColor}` }}>{money(subject.lec_fee)}</TableCell>
-                      <TableCell align="right"  sx={{ border: `1px solid ${borderColor}` }}>{money(subject.lab_fee)}</TableCell>
-                      <TableCell align="right"  sx={{ border: `1px solid ${borderColor}` }}>{money(Number(subject.lec_fee || 0) + Number(subject.lab_fee || 0))}</TableCell>
+                      <TableCell align="right" sx={{ border: `1px solid ${borderColor}` }}>{money(subject.lec_fee)}</TableCell>
+                      <TableCell align="right" sx={{ border: `1px solid ${borderColor}` }}>{money(subject.lab_fee)}</TableCell>
+                      <TableCell align="right" sx={{ border: `1px solid ${borderColor}` }}>{money(Number(subject.lec_fee || 0) + Number(subject.lab_fee || 0))}</TableCell>
                     </TableRow>
                   ))}
                   <TableRow sx={{ backgroundColor: "#f5f5f5" }}>
                     <TableCell colSpan={3} align="right" sx={{ border: `1px solid ${borderColor}`, fontWeight: 700 }}>Course Totals</TableCell>
                     <TableCell align="center" sx={{ border: `1px solid ${borderColor}`, fontWeight: 700 }}>{totals.courseUnits}</TableCell>
-                    <TableCell align="right"  sx={{ border: `1px solid ${borderColor}`, fontWeight: 700 }}>{money(totals.lectureFees)}</TableCell>
-                    <TableCell align="right"  sx={{ border: `1px solid ${borderColor}`, fontWeight: 700 }}>{money(totals.labFees)}</TableCell>
-                    <TableCell align="right"  sx={{ border: `1px solid ${borderColor}`, fontWeight: 700 }}>{money(fees.tuitionFee)}</TableCell>
+                    <TableCell align="right" sx={{ border: `1px solid ${borderColor}`, fontWeight: 700 }}>{money(totals.lectureFees)}</TableCell>
+                    <TableCell align="right" sx={{ border: `1px solid ${borderColor}`, fontWeight: 700 }}>{money(totals.labFees)}</TableCell>
+                    <TableCell align="right" sx={{ border: `1px solid ${borderColor}`, fontWeight: 700 }}>{money(fees.tuitionFee)}</TableCell>
                   </TableRow>
                   <TableRow><TableCell colSpan={7} sx={{ border: `1px solid ${borderColor}`, fontWeight: 700, fontSize: 18 }}>Tuition Fee</TableCell></TableRow>
                   <TableRow>

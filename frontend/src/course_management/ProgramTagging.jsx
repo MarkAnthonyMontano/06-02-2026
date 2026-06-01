@@ -1313,7 +1313,12 @@ const ProgramTagging = () => {
               </thead>
               <tbody>
                 {currentPrograms.map((program, index) => (
-                  <tr key={program.program_tagging_id}>
+                  <tr
+                    key={program.program_tagging_id}
+                    style={{
+                      backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                    }}
+                  >
                     <td
                       style={{
                         ...styles.td,

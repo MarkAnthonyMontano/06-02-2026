@@ -125,7 +125,7 @@ const AssignScheduleToApplicants = () => {
             icon: <SchoolIcon fontSize="large" />,
         },
         {
-            label: "Applicant Form",
+            label: "Applicant Profile",
             to: "/admin_dashboard1",
             icon: <PersonIcon fontSize="large" />,
         },

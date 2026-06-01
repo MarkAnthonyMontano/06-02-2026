@@ -604,7 +604,7 @@ const NSTPTagging = () => {
         elevation={0}
         sx={{
           border: `1px solid ${borderColor}`,
-      
+
           p: 2.5,
           mb: 3,
           backgroundColor: "#fff",
@@ -921,7 +921,7 @@ const NSTPTagging = () => {
             elevation={0}
             sx={{
               border: `1px solid ${borderColor}`,
-          
+
               overflow: "hidden",
             }}
           >
@@ -943,7 +943,17 @@ const NSTPTagging = () => {
                     ))}
                   </TableRow>
                 </TableHead>
-                <TableBody>
+                <TableBody
+                  sx={{
+                    border: `1px solid ${borderColor}`,
+                    "& .MuiTableRow-root:nth-of-type(odd)": {
+                      backgroundColor: "#ffffff",
+                    },
+                    "& .MuiTableRow-root:nth-of-type(even)": {
+                      backgroundColor: "lightgray",
+                    },
+                  }}
+                >
                   {allSectionStudents.length === 0 ? (
                     <TableRow>
                       <TableCell
@@ -1082,7 +1092,7 @@ const NSTPTagging = () => {
             elevation={0}
             sx={{
               border: `1px solid ${borderColor}`,
-      
+
               overflow: "hidden",
             }}
           >
@@ -1105,7 +1115,17 @@ const NSTPTagging = () => {
                     ))}
                   </TableRow>
                 </TableHead>
-                <TableBody>
+             <TableBody
+                     sx={{
+                       border: `1px solid ${borderColor}`,
+                       "& .MuiTableRow-root:nth-of-type(odd)": {
+                         backgroundColor: "#ffffff",
+                       },
+                       "& .MuiTableRow-root:nth-of-type(even)": {
+                         backgroundColor: "lightgray",
+                       },
+                     }}
+                   >
                   {taggedStudents.length === 0 ? (
                     <TableRow>
                       <TableCell

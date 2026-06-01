@@ -1083,7 +1083,17 @@ const VerifyDocumentsSchedule = () => {
           </TableHead>
 
           {/* ===== TABLE BODY ===== */}
-          <TableBody>
+          <TableBody
+            sx={{
+              border: `1px solid ${borderColor}`,
+              "& .MuiTableRow-root:nth-of-type(odd)": {
+                backgroundColor: "#ffffff",
+              },
+              "& .MuiTableRow-root:nth-of-type(even)": {
+                backgroundColor: "lightgray",
+              },
+            }}
+          >
             {paginatedSchedules.map((s, index) => (
               <TableRow
                 key={`${s.id}-${s.schedule_date}-${s.room_description}`}

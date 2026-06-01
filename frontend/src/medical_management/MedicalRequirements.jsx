@@ -852,7 +852,7 @@ const MedicalRequirements = () => {
   }
 
   return (
-  <Box
+    <Box
       sx={{
         height: "calc(100vh - 150px)",
         overflowY: "auto",
@@ -960,8 +960,8 @@ const MedicalRequirements = () => {
         ))}
       </Box>
 
-     <br/>
-     <br/>
+      <br />
+      <br />
       {/* Student ID and Name */}
       <TableContainer
         component={Paper}
@@ -1481,7 +1481,17 @@ const MedicalRequirements = () => {
                 ))}
               </TableRow>
             </TableHead>
-            <TableBody>
+            <TableBody
+              sx={{
+                border: `1px solid ${borderColor}`,
+                "& .MuiTableRow-root:nth-of-type(odd)": {
+                  backgroundColor: "#ffffff",
+                },
+                "& .MuiTableRow-root:nth-of-type(even)": {
+                  backgroundColor: "lightgray",
+                },
+              }}
+            >
               {requirements.map((doc) =>
                 renderRow({
                   label: doc.description,

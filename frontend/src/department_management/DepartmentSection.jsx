@@ -436,6 +436,9 @@ const DepartmentSection = () => {
                         py: 0.8,
                         borderTop: idx === 0 ? 'none' : `1px solid ${borderColor}`,
                         gap: 1,
+
+                        // Alternate row colors
+                        backgroundColor: idx % 2 === 0 ? '#ffffff' : 'lightgray',
                       }}
                     >
                       {/* Section name */}
@@ -473,11 +476,12 @@ const DepartmentSection = () => {
                               backgroundColor: "green",
                               color: "white",
                               minWidth: 0,
+                              width: "75px",
                               px: 1,
                               py: 0.4,
                               fontSize: '11px',
                               textTransform: 'none',
-                              borderRadius: '5px',
+
                             }}
                           >
                             <EditIcon sx={{ fontSize: 13, mr: 0.4 }} /> Edit
@@ -494,9 +498,10 @@ const DepartmentSection = () => {
                               minWidth: 0,
                               px: 1,
                               py: 0.4,
+                              width: "75px",
                               fontSize: '11px',
                               textTransform: 'none',
-                              borderRadius: '5px',
+
                             }}
                           >
                             <DeleteIcon sx={{ fontSize: 13, mr: 0.4 }} /> Delete

@@ -2383,8 +2383,8 @@ const ApplicantScoring = () => {
                                                 }))}
                                             >
                                                 <MenuItem value=""><em>— No Status —</em></MenuItem>
-                                                <MenuItem value={0}>✅ Passed</MenuItem>
-                                                <MenuItem value={1}>❌ Failed</MenuItem>
+                                                <MenuItem value={0}>Passed</MenuItem>
+                                                <MenuItem value={1}>Failed</MenuItem>
                                             </Select>
                                         </FormControl>
                                     </TableCell>

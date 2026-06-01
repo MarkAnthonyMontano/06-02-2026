@@ -475,7 +475,17 @@ const GradeConversionAdmin = () => {
                             {showActionColumn && <TableCell sx={thCellSx}>Actions</TableCell>}
                         </TableRow>
                     </TableHead>
-                    <TableBody>
+                    <TableBody
+                        sx={{
+                            border: `1px solid ${borderColor}`,
+                            "& .MuiTableRow-root:nth-of-type(odd)": {
+                                backgroundColor: "#ffffff",
+                            },
+                            "& .MuiTableRow-root:nth-of-type(even)": {
+                                backgroundColor: "lightgray",
+                            },
+                        }}
+                    >
                         {rows.length === 0 ? (
                             <TableRow>
                                 <TableCell
@@ -628,7 +638,17 @@ const GradeConversionAdmin = () => {
                                 {showActionColumn && <TableCell sx={thCellSx}>Actions</TableCell>}
                             </TableRow>
                         </TableHead>
-                        <TableBody>
+                        <TableBody
+                            sx={{
+                                border: `1px solid ${borderColor}`,
+                                "& .MuiTableRow-root:nth-of-type(odd)": {
+                                    backgroundColor: "#ffffff",
+                                },
+                                "& .MuiTableRow-root:nth-of-type(even)": {
+                                    backgroundColor: "lightgray",
+                                },
+                            }}
+                        >
                             {honors.length === 0 ? (
                                 <TableRow>
                                     <TableCell

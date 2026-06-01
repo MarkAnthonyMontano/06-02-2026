@@ -484,7 +484,17 @@ const SectionPanel = () => {
               <TableCell sx={{ fontWeight: "bold", textAlign: "center", border: `1px solid ${borderColor}`, backgroundColor: "#f5f5f5", color: "#000" }}>Action</TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>
+             <TableBody
+                       sx={{
+                         border: `1px solid ${borderColor}`,
+                         "& .MuiTableRow-root:nth-of-type(odd)": {
+                           backgroundColor: "#ffffff",
+                         },
+                         "& .MuiTableRow-root:nth-of-type(even)": {
+                           backgroundColor: "lightgray",
+                         },
+                       }}
+                     >
             {paginatedSections.map((section, index) => (
 
               <TableRow key={section.id}>

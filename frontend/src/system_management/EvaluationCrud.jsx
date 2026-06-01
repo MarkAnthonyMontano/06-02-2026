@@ -805,7 +805,18 @@ const EvaluationCRUD = () => {
                             <TableCell sx={{ color: "white", fontWeight: "bold", textAlign: "center", border: `1px solid ${borderColor}`, }}>Action</TableCell>
                         </TableRow>
                     </TableHead>
-                    <TableBody>
+
+                    <TableBody
+                        sx={{
+                            border: `1px solid ${borderColor}`,
+                            "& .MuiTableRow-root:nth-of-type(odd)": {
+                                backgroundColor: "#ffffff",
+                            },
+                            "& .MuiTableRow-root:nth-of-type(even)": {
+                                backgroundColor: "lightgray",
+                            },
+                        }}
+                    >
                         {categories.length > 0 ? (
                             categories.map((cat, index) => (
                                 <TableRow key={cat.id}>
@@ -996,7 +1007,18 @@ const EvaluationCRUD = () => {
                         </TableRow>
                     </TableHead>
 
-                    <TableBody>
+
+                    <TableBody
+                        sx={{
+                            border: `1px solid ${borderColor}`,
+                            "& .MuiTableRow-root:nth-of-type(odd)": {
+                                backgroundColor: "#ffffff",
+                            },
+                            "& .MuiTableRow-root:nth-of-type(even)": {
+                                backgroundColor: "lightgray",
+                            },
+                        }}
+                    >
                         {filteredQuestion.length > 0 ? (
                             filteredQuestion.map((q, index) => (
                                 <TableRow key={q.question_id}>
@@ -1022,7 +1044,7 @@ const EvaluationCRUD = () => {
                                         style={{
                                             padding: "0px 20px",
                                             border: `1px solid ${borderColor}`,
-                                            backgroundColor: "#f5f5f5",
+
                                             color: "black",
                                             fontWeight: 100,
                                         }}
@@ -1309,7 +1331,18 @@ const EvaluationCRUD = () => {
                                         <TableCell sx={{ fontWeight: 700, width: 120 }}>Category</TableCell>
                                     </TableRow>
                                 </TableHead>
-                                <TableBody>
+
+                                <TableBody
+                                    sx={{
+                                        border: `1px solid ${borderColor}`,
+                                        "& .MuiTableRow-root:nth-of-type(odd)": {
+                                            backgroundColor: "#ffffff",
+                                        },
+                                        "& .MuiTableRow-root:nth-of-type(even)": {
+                                            backgroundColor: "lightgray",
+                                        },
+                                    }}
+                                >
                                     {filteredQuestion.length > 0 ? (
                                         filteredQuestion.map((question, index) => (
                                             <TableRow key={`${question.school_year}-${question.question_id}`}>

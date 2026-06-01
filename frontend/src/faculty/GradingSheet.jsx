@@ -2176,7 +2176,17 @@ const GradingSheet = () => {
           </TableHead>
 
           {/* Body */}
-          <TableBody>
+      <TableBody
+                  sx={{
+                    border: `1px solid ${borderColor}`,
+                    "& .MuiTableRow-root:nth-of-type(odd)": {
+                      backgroundColor: "#ffffff",
+                    },
+                    "& .MuiTableRow-root:nth-of-type(even)": {
+                      backgroundColor: "lightgray",
+                    },
+                  }}
+                >
             {message ? (
               <TableRow>
                 <TableCell

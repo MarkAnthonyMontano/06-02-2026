@@ -22,6 +22,7 @@ import {
   CircularProgress,
   Tooltip,
   Checkbox,
+  TextField,
 } from "@mui/material";
 import {
   Search as SearchIcon,
@@ -109,6 +110,9 @@ const DepartmentSectionTagging = () => {
 
   // ── INSERTION SELECTIONS ─────────────────────────────────────────────────
   const [insertSection, setInsertSection] = useState("");
+
+  // ── Search student query ──────────────────────────────────────────────────
+  const [studentSearchQuery, setStudentSearchQuery] = useState("");
 
   // ── Load all dropdowns once on mount ─────────────────────────────────────
   useEffect(() => {
@@ -210,6 +214,29 @@ const DepartmentSectionTagging = () => {
 
   const [searched, setSearched] = useState(false);
   const [searching, setSearching] = useState(false);
+
+  // ── Filtered table rows based on student search query ─────────────────────
+  const filteredCurriculumStudents = allCurriculumStudents.filter((s) => {
+    if (!studentSearchQuery.trim()) return true;
+    const q = studentSearchQuery.toLowerCase();
+    const fullName = `${s.last_name}, ${s.first_name} ${s.middle_name || ""}`.toLowerCase();
+    return (
+      fullName.includes(q) ||
+      String(s.student_number).toLowerCase().includes(q) ||
+      (s.program_code || "").toLowerCase().includes(q)
+    );
+  });
+
+  const filteredEnrolledStudents = enrolledStudents.filter((s) => {
+    if (!studentSearchQuery.trim()) return true;
+    const q = studentSearchQuery.toLowerCase();
+    const fullName = `${s.last_name}, ${s.first_name} ${s.middle_name || ""}`.toLowerCase();
+    return (
+      fullName.includes(q) ||
+      String(s.student_number).toLowerCase().includes(q) ||
+      (s.program_code || "").toLowerCase().includes(q)
+    );
+  });
 
   // ── Fetch all students under the curriculum ───────────────────────────────
   const fetchCurriculumStudents = async () => {
@@ -575,6 +602,7 @@ const DepartmentSectionTagging = () => {
           alignItems: "center",
           flexWrap: "wrap",
           mb: 2,
+          gap: 2,
         }}
       >
         <Typography
@@ -583,6 +611,26 @@ const DepartmentSectionTagging = () => {
         >
           DEPARTMENT SECTION TAGGING
         </Typography>
+
+        {/* ── Student Search Field ── */}
+        <TextField
+          variant="outlined"
+          placeholder="Search Student Name / Student No. / Program"
+          size="small"
+          value={studentSearchQuery}
+          onChange={(e) => setStudentSearchQuery(e.target.value)}
+          sx={{
+            width: 450,
+            backgroundColor: "#fff",
+            borderRadius: 1,
+            "& .MuiOutlinedInput-root": {
+              borderRadius: "10px",
+            },
+          }}
+          InputProps={{
+            startAdornment: <SearchIcon sx={{ mr: 1, color: "gray" }} />,
+          }}
+        />
       </Box>
 
       <hr style={{ border: "1px solid #ccc", width: "100%" }} />
@@ -860,7 +908,7 @@ const DepartmentSectionTagging = () => {
               Curriculum Students
             </Typography>
             <Chip
-              label={allCurriculumStudents.length}
+              label={filteredCurriculumStudents.length}
               size="small"
               sx={{
                 backgroundColor: "#e8f5e9",
@@ -873,7 +921,7 @@ const DepartmentSectionTagging = () => {
           </Box>
 
           <Paper elevation={0} sx={{ border: `1px solid ${borderColor}`, overflow: "hidden" }}>
-            <TableContainer sx={{ maxHeight: 480 }}>
+            <TableContainer>
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
@@ -887,19 +935,21 @@ const DepartmentSectionTagging = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {allCurriculumStudents.length === 0 ? (
+                  {filteredCurriculumStudents.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={6}
                         sx={{ textAlign: "center", py: 4, color: "#aaa", fontSize: "13px" }}
                       >
                         {searched
-                          ? "No students found for this curriculum"
+                          ? studentSearchQuery
+                            ? "No students match your search"
+                            : "No students found for this curriculum"
                           : "Select filters and search to load students"}
                       </TableCell>
                     </TableRow>
                   ) : (
-                    allCurriculumStudents.map((s, idx) => {
+                    filteredCurriculumStudents.map((s, idx) => {
                       const studentNumber = String(s.student_number);
                       const isTagged = enrolledNumbers.has(studentNumber);
                       const isToggling = togglingNumbers.has(studentNumber);
@@ -912,11 +962,10 @@ const DepartmentSectionTagging = () => {
                           }}
                           sx={{
                             backgroundColor: isTagged
-                              ? "#e8f5e9"                          // tagged → always green tint
-                              : idx % 2 === 0 ? "#ffffff" : "lightgray",  // alternating white / light gray
+                              ? "#e8f5e9"
+                              : idx % 2 === 0 ? "#ffffff" : "lightgray",
                             cursor: actionLoading || isToggling ? "wait" : "pointer",
                             transition: "background-color 0.15s ease",
-
                           }}
                         >
                           {/* 25×25 checkbox */}
@@ -972,7 +1021,7 @@ const DepartmentSectionTagging = () => {
               Tagged Students
             </Typography>
             <Chip
-              label={enrolledStudents.length}
+              label={filteredEnrolledStudents.length}
               size="small"
               sx={{
                 backgroundColor: "#e3f2fd",
@@ -985,7 +1034,7 @@ const DepartmentSectionTagging = () => {
           </Box>
 
           <Paper elevation={0} sx={{ border: `1px solid ${borderColor}`, overflow: "hidden" }}>
-            <TableContainer sx={{ maxHeight: 480 }}>
+            <TableContainer>
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
@@ -995,22 +1044,22 @@ const DepartmentSectionTagging = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {enrolledStudents.length === 0 ? (
+                  {filteredEnrolledStudents.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={7}
                         sx={{ textAlign: "center", py: 4, color: "#aaa", fontSize: "13px" }}
                       >
-                        No tagged students yet
+                        {studentSearchQuery ? "No tagged students match your search" : "No tagged students yet"}
                       </TableCell>
                     </TableRow>
                   ) : (
-                    enrolledStudents.map((s, idx) => (
+                    filteredEnrolledStudents.map((s, idx) => (
                       <TableRow
                         key={s.student_number}
                         sx={{ "&:hover": { backgroundColor: "#fff8e1" } }}
                       >
-                        <TableCell sx={{ ...tdStyle, color: "#888", width: "36px", border: `1px solid ${borderColor}`  }}>
+                        <TableCell sx={{ ...tdStyle, color: "#888", width: "36px", border: `1px solid ${borderColor}` }}>
                           {idx + 1}
                         </TableCell>
                         <TableCell sx={{ ...tdStyle, border: `1px solid ${borderColor}` }}>{s.student_number}</TableCell>

@@ -1570,7 +1570,17 @@ const MedicalRequirements = () => {
                 ))}
               </TableRow>
             </TableHead>
-            <TableBody>
+            <TableBody
+              sx={{
+                border: `1px solid ${borderColor}`,
+                "& .MuiTableRow-root:nth-of-type(odd)": {
+                  backgroundColor: "#ffffff",
+                },
+                "& .MuiTableRow-root:nth-of-type(even)": {
+                  backgroundColor: "lightgray",
+                },
+              }}
+            >
               {requirements.map((doc) =>
                 renderRow({
                   label: doc.description,

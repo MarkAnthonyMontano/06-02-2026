@@ -140,7 +140,7 @@ const ApplicantScoringReadOnly = () => {
             icon: <SchoolIcon fontSize="large" />,
         },
         {
-            label: "Applicant Form",
+            label: "Applicant Profile",
             to: "/registrar_dashboard1",
             icon: <PersonIcon fontSize="large" />,
         },
@@ -1841,9 +1841,9 @@ const ApplicantScoringReadOnly = () => {
                                         }}
                                     >
                                         {person.status === 0
-                                            ? <Typography sx={{ color: "green", fontWeight: "bold", fontSize: "14px" }}>✅ Passed</Typography>
+                                            ? <Typography sx={{ color: "green", fontWeight: "bold", fontSize: "14px" }}>Passed</Typography>
                                             : person.status === 1
-                                                ? <Typography sx={{ color: "red", fontWeight: "bold", fontSize: "14px" }}>❌ Failed</Typography>
+                                                ? <Typography sx={{ color: "red", fontWeight: "bold", fontSize: "14px" }}>Failed</Typography>
                                                 : <Typography sx={{ color: "#888", fontSize: "13px" }}>— No Status —</Typography>
                                         }
                                     </TableCell>

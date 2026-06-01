@@ -248,27 +248,27 @@ const AnnouncementPanel = () => {
     const [announcementPage, setAnnouncementPage] = useState(1);
     const announcementsPerPage = 20; // change if you want
 
-const [searchTerm, setSearchTerm] = useState("");
+    const [searchTerm, setSearchTerm] = useState("");
 
-  const filteredAnnouncements = announcements.filter((a) => {
-    const search = searchTerm.toLowerCase();
+    const filteredAnnouncements = announcements.filter((a) => {
+        const search = searchTerm.toLowerCase();
 
-    return (
-        a.title?.toLowerCase().includes(search) ||
-        a.content?.toLowerCase().includes(search) ||
-        a.target_role?.toLowerCase().includes(search) ||
-        getBranchName(a.campus)?.toLowerCase().includes(search)
+        return (
+            a.title?.toLowerCase().includes(search) ||
+            a.content?.toLowerCase().includes(search) ||
+            a.target_role?.toLowerCase().includes(search) ||
+            getBranchName(a.campus)?.toLowerCase().includes(search)
+        );
+    });
+
+    const totalAnnouncementPages = Math.ceil(
+        filteredAnnouncements.length / announcementsPerPage
     );
-});
 
-const totalAnnouncementPages = Math.ceil(
-    filteredAnnouncements.length / announcementsPerPage
-);
-
-const paginatedAnnouncements = filteredAnnouncements.slice(
-    (announcementPage - 1) * announcementsPerPage,
-    announcementPage * announcementsPerPage
-);
+    const paginatedAnnouncements = filteredAnnouncements.slice(
+        (announcementPage - 1) * announcementsPerPage,
+        announcementPage * announcementsPerPage
+    );
 
     const paginationButtonStyle = {
         minWidth: 70,
@@ -419,7 +419,7 @@ const paginatedAnnouncements = filteredAnnouncements.slice(
 
     return (
         <Box sx={{ height: "calc(100vh - 150px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent", mt: 1, padding: 2 }}>  {/* Header */}
-             <Box
+            <Box
                 sx={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -578,42 +578,42 @@ const paginatedAnnouncements = filteredAnnouncements.slice(
                                         </Button>
 
                                         {showCreateActions && (
-                                        <Button
-                                            variant="contained"
-                                            disabled={!canCreate}
-                                            sx={{
-                                                backgroundColor: "#1976d2", // ✅ Blue
-                                                color: "#fff",
-                                                opacity: canCreate ? 1 : 0.5,
-                                                fontWeight: "bold",
-                                                borderRadius: "8px",
-                                                width: "250px",
-                                                textTransform: "none",
-                                                px: 2,
-                                                mr: "15px",
-                                                '&:hover': {
-                                                    backgroundColor: "#1565c0" // darker blue hover
-                                                }
-                                            }}
-                                            onClick={() => {
-                                                if (!canCreate) {
-                                                    setSnackbar({ open: true, message: "You do not have permission to create items on this page", severity: "error" });
-                                                    return;
-                                                }
-                                                setEditingId(null);
-                                                setForm({
-                                                    title: "",
-                                                    content: "",
-                                                    valid_days: "permanent",
-                                                    target_role: "applicant",
-                                                    campus: ""
-                                                });
-                                                setImage(null);
-                                                setOpenFormDialog(true);
-                                            }}
-                                        >
-                                         + Create Announcement
-                                        </Button>
+                                            <Button
+                                                variant="contained"
+                                                disabled={!canCreate}
+                                                sx={{
+                                                    backgroundColor: "#1976d2", // ✅ Blue
+                                                    color: "#fff",
+                                                    opacity: canCreate ? 1 : 0.5,
+                                                    fontWeight: "bold",
+                                                    borderRadius: "8px",
+                                                    width: "250px",
+                                                    textTransform: "none",
+                                                    px: 2,
+                                                    mr: "15px",
+                                                    '&:hover': {
+                                                        backgroundColor: "#1565c0" // darker blue hover
+                                                    }
+                                                }}
+                                                onClick={() => {
+                                                    if (!canCreate) {
+                                                        setSnackbar({ open: true, message: "You do not have permission to create items on this page", severity: "error" });
+                                                        return;
+                                                    }
+                                                    setEditingId(null);
+                                                    setForm({
+                                                        title: "",
+                                                        content: "",
+                                                        valid_days: "permanent",
+                                                        target_role: "applicant",
+                                                        campus: ""
+                                                    });
+                                                    setImage(null);
+                                                    setOpenFormDialog(true);
+                                                }}
+                                            >
+                                                + Create Announcement
+                                            </Button>
                                         )}
                                     </Box>
                                 </Box>
@@ -710,23 +710,26 @@ const paginatedAnnouncements = filteredAnnouncements.slice(
                                     Campus
                                 </th>
                                 {showActionColumn && (
-                                <th
-                                    style={{
-                                        border: `1px solid ${borderColor}`,
-                                        padding: "12px",
-                                        backgroundColor: "#f5f5f5",
-                                        color: "black",
-                                        textAlign: "center",
-                                    }}
-                                >
-                                    Actions
-                                </th>
+                                    <th
+                                        style={{
+                                            border: `1px solid ${borderColor}`,
+                                            padding: "12px",
+                                            backgroundColor: "#f5f5f5",
+                                            color: "black",
+                                            textAlign: "center",
+                                        }}
+                                    >
+                                        Actions
+                                    </th>
                                 )}
                             </tr>
                         </thead>
                         <tbody>
-                            {paginatedAnnouncements.map((a) => (
-                                <tr key={a.id} style={{ height: "75px" }}>
+                            {paginatedAnnouncements.map((a, index) => (
+                                <tr key={a.id} style={{
+                                    height: "75px",
+                                    backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                                }}>
                                     <td style={{ border: `1px solid ${borderColor}`, padding: "8px", textAlign: "center", width: "200px" }}>
                                         {a.title}
                                     </td>
@@ -777,68 +780,68 @@ const paginatedAnnouncements = filteredAnnouncements.slice(
 
                                     {/* Actions Cell */}
                                     {showActionColumn && (
-                                    <td
-                                        style={{
-                                            border: `1px solid ${borderColor}`,
-                                            padding: "8px",
-                                            textAlign: "center",
-                                            width: "150px",
-                                        }}
-                                    >
-                                        <Box sx={{ display: "flex", justifyContent: "center", gap: "8px" }}>
-                                            {canEdit && (
-                                            <Button
-                                                variant="contained"
-                                                size="small"
-                                                sx={{
-                                                    backgroundColor: "green",
-                                                    color: "white",
-                                                    borderRadius: "5px",
-                                                    padding: "8px 14px",
-                                                    width: "100px",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    gap: "5px",
-                                                    cursor: "pointer",
-                                                }}
+                                        <td
+                                            style={{
+                                                border: `1px solid ${borderColor}`,
+                                                padding: "8px",
+                                                textAlign: "center",
+                                                width: "150px",
+                                            }}
+                                        >
+                                            <Box sx={{ display: "flex", justifyContent: "center", gap: "8px" }}>
+                                                {canEdit && (
+                                                    <Button
+                                                        variant="contained"
+                                                        size="small"
+                                                        sx={{
+                                                            backgroundColor: "green",
+                                                            color: "white",
+                                                            borderRadius: "5px",
+                                                            padding: "8px 14px",
+                                                            width: "100px",
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            gap: "5px",
+                                                            cursor: "pointer",
+                                                        }}
 
-                                                onClick={() => {
-                                                    handleEdit(a);
-                                                    setOpenFormDialog(true);
-                                                }}
-                                            >
+                                                        onClick={() => {
+                                                            handleEdit(a);
+                                                            setOpenFormDialog(true);
+                                                        }}
+                                                    >
 
-                                                <EditIcon fontSize="small" /> Edit
-                                            </Button>
-                                            )}
-                                            {canDelete && (
-                                            <Button
-                                                variant="contained"
-                                                size="small"
-                                                sx={{
-                                                    backgroundColor: "#9E0000",
-                                                    color: "white",
-                                                    borderRadius: "5px",
-                                                    padding: "8px 14px",
-                                                    width: "100px",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center",
-                                                    gap: "5px",
-                                                    cursor: "pointer",
-                                                }}
-                                                onClick={() => {
-                                                    setAnnouncementToDelete(a);
-                                                    setOpenDeleteDialog(true);
-                                                }}
-                                            >
+                                                        <EditIcon fontSize="small" /> Edit
+                                                    </Button>
+                                                )}
+                                                {canDelete && (
+                                                    <Button
+                                                        variant="contained"
+                                                        size="small"
+                                                        sx={{
+                                                            backgroundColor: "#9E0000",
+                                                            color: "white",
+                                                            borderRadius: "5px",
+                                                            padding: "8px 14px",
+                                                            width: "100px",
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            gap: "5px",
+                                                            cursor: "pointer",
+                                                        }}
+                                                        onClick={() => {
+                                                            setAnnouncementToDelete(a);
+                                                            setOpenDeleteDialog(true);
+                                                        }}
+                                                    >
 
-                                                <DeleteIcon fontSize="small" /> Delete
-                                            </Button>
-                                            )}
-                                        </Box>
-                                    </td>
+                                                        <DeleteIcon fontSize="small" /> Delete
+                                                    </Button>
+                                                )}
+                                            </Box>
+                                        </td>
                                     )}
                                 </tr>
                             ))}
@@ -984,8 +987,8 @@ const paginatedAnnouncements = filteredAnnouncements.slice(
 
                 <DialogActions>
                     <Button
-                    color="error"
-            variant="outlined"
+                        color="error"
+                        variant="outlined"
                         onClick={() => setOpenDeleteDialog(false)}>
                         Cancel
                     </Button>
@@ -1026,7 +1029,7 @@ const paginatedAnnouncements = filteredAnnouncements.slice(
                 <DialogActions>
                     <Button
                         color="error"
-            variant="outlined"
+                        variant="outlined"
 
                         onClick={() => setOpenCrop(false)}>Cancel</Button>
                     <Button variant="contained" onClick={handleCropSave}>
@@ -1244,8 +1247,8 @@ const paginatedAnnouncements = filteredAnnouncements.slice(
                     }}
                 >
                     <Button
-                      color="error"
-            variant="outlined"
+                        color="error"
+                        variant="outlined"
                         onClick={() => setOpenFormDialog(false)}
                     >
                         Cancel

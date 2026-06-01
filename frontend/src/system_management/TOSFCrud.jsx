@@ -857,7 +857,18 @@ const TOSF = () => {
 
           </TableHead>
 
-          <TableBody>
+  
+             <TableBody
+                       sx={{
+                         border: `1px solid ${borderColor}`,
+                         "& .MuiTableRow-root:nth-of-type(odd)": {
+                           backgroundColor: "#ffffff",
+                         },
+                         "& .MuiTableRow-root:nth-of-type(even)": {
+                           backgroundColor: "lightgray",
+                         },
+                       }}
+                     >
             {tosfData.map((item, index) => (
               <TableRow key={item.tosf_id}>
                 <TableCell style={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>
@@ -1091,7 +1102,18 @@ const TOSF = () => {
                 )}
               </TableRow>
             </TableHead>
-            <TableBody>
+      
+                 <TableBody
+                           sx={{
+                             border: `1px solid ${borderColor}`,
+                             "& .MuiTableRow-root:nth-of-type(odd)": {
+                               backgroundColor: "#ffffff",
+                             },
+                             "& .MuiTableRow-root:nth-of-type(even)": {
+                               backgroundColor: "lightgray",
+                             },
+                           }}
+                         >
               {scholarshipTypes.length === 0 && (
                 <TableRow>
                   <TableCell
@@ -1452,7 +1474,18 @@ const TOSF = () => {
                 ))}
               </TableRow>
             </TableHead>
-            <TableBody>
+         
+                    <TableBody
+                              sx={{
+                                border: `1px solid ${borderColor}`,
+                                "& .MuiTableRow-root:nth-of-type(odd)": {
+                                  backgroundColor: "#ffffff",
+                                },
+                                "& .MuiTableRow-root:nth-of-type(even)": {
+                                  backgroundColor: "lightgray",
+                                },
+                              }}
+                            >
               {feeRules.map((fee, index) => (
                 <TableRow key={fee.fee_code}>
                   <TableCell sx={{ textAlign: "center", border: `1px solid ${borderColor}` }}>

@@ -209,7 +209,17 @@ const ProgramPayment = () => {
                   ))}
                 </TableRow>
               </TableHead>
-              <TableBody>
+              <TableBody
+                          sx={{
+                            border: `1px solid ${borderColor}`,
+                            "& .MuiTableRow-root:nth-of-type(odd)": {
+                              backgroundColor: "#ffffff",
+                            },
+                            "& .MuiTableRow-root:nth-of-type(even)": {
+                              backgroundColor: "lightgray",
+                            },
+                          }}
+                        >
                 {assessmentData.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={10} align="center" sx={{ border: `1px solid ${borderColor}`, py: 4 }}>

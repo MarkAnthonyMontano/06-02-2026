@@ -1623,7 +1623,17 @@ const FacultyEvaluation = () => {
                       </TableCell>
                     </TableRow>
                   </TableHead>
-                  <TableBody>
+                   <TableBody
+                               sx={{
+                                 border: `1px solid ${borderColor}`,
+                                 "& .MuiTableRow-root:nth-of-type(odd)": {
+                                   backgroundColor: "#ffffff",
+                                 },
+                                 "& .MuiTableRow-root:nth-of-type(even)": {
+                                   backgroundColor: "lightgray",
+                                 },
+                               }}
+                             >
                     {[...insightData.courseInsights]
                       .sort((a, b) => a.average - b.average)
                       .map((course) => (
@@ -1705,7 +1715,17 @@ const FacultyEvaluation = () => {
                       </TableCell>
                     </TableRow>
                   </TableHead>
-                  <TableBody>
+                   <TableBody
+                               sx={{
+                                 border: `1px solid ${borderColor}`,
+                                 "& .MuiTableRow-root:nth-of-type(odd)": {
+                                   backgroundColor: "#ffffff",
+                                 },
+                                 "& .MuiTableRow-root:nth-of-type(even)": {
+                                   backgroundColor: "lightgray",
+                                 },
+                               }}
+                             >
                     {insightData.needsAttentionQuestions.length ? (
                       insightData.needsAttentionQuestions.map((item) => (
                         <TableRow key={`${item.courseCode}-${item.questionId}`}>

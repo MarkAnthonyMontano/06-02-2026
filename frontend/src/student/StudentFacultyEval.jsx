@@ -555,7 +555,17 @@ const StudentFacultyEvaluation = () => {
                         ))}
                       </TableRow>
                     </TableHead>
-                    <TableBody>
+                    <TableBody
+                      sx={{
+                        border: `1px solid ${borderColor}`,
+                        "& .MuiTableRow-root:nth-of-type(odd)": {
+                          backgroundColor: "#ffffff",
+                        },
+                        "& .MuiTableRow-root:nth-of-type(even)": {
+                          backgroundColor: "lightgray",
+                        },
+                      }}
+                    >
                       {ratingCriteria.map((r) => (
                         <TableRow key={r.scale} sx={{ border: `1px solid ${borderColor}` }}>
                           <TableCell sx={{ fontWeight: 600, border: `1px solid ${borderColor}` }}>{r.scale}</TableCell>

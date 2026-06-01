@@ -834,7 +834,10 @@ const ProgramPanel = () => {
           </thead>
           <tbody>
             {currentPrograms.map((prog, index) => (
-              <tr key={prog.program_id}>
+              <tr key={prog.program_id}
+                style={{
+                  backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                }}>
                 <td style={styles.td}>{indexOfFirstItem + index + 1}</td>
                 <td style={styles.td}>{prog.program_description}</td>
                 <td style={styles.td}>{prog.program_code}</td>
@@ -921,7 +924,7 @@ const ProgramPanel = () => {
                       alignItems="center"
                       gap={1}
                       flexWrap="wrap"
-                      
+
                     >
                       <Button
                         onClick={() => setCurrentPage(1)}
@@ -1228,7 +1231,7 @@ const ProgramPanel = () => {
         </DialogContent>
         <DialogActions>
           <Button
-         color="error"
+            color="error"
             variant="outlined"
             onClick={() => setOpenDeleteDialog(false)}
           >

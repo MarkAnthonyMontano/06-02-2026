@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useMemo } from "react";
 import axios from "axios";
 import {
     Box,
@@ -32,7 +32,17 @@ import { SettingsContext } from "../App";
 import Unauthorized from "../components/Unauthorized";
 import LoadingOverlay from "../components/LoadingOverlay";
 import API_BASE_URL from "../apiConfig";
-import Autocomplete from "@mui/material/Autocomplete";
+import Autocomplete, { createFilterOptions } from "@mui/material/Autocomplete";
+
+// ── Fast filter: plain string match, no fuzzy scoring ──────────────────────
+const filterOptions = createFilterOptions({
+    stringify: (option) =>
+        `${option.lname} ${option.fname} ${option.mname || ""}`,
+    trim: true,
+    ignoreCase: true,
+    ignoreAccents: false, // skip accent normalisation for speed
+    limit: 50,            // never render more than 50 items at once
+});
 
 const SuperAdminProfessorEducation = () => {
     const settings = useContext(SettingsContext);
@@ -189,6 +199,12 @@ const SuperAdminProfessorEducation = () => {
     };
 
     const showSnack = (message, severity) => setSnack({ open: true, message, severity });
+
+    // ── Memoised selected professor value — avoids scanning the list on every render ──
+    const selectedProfessor = useMemo(
+        () => profList.find(p => String(p.person_id) === String(personId)) || null,
+        [profList, personId]
+    );
 
     /* shared pagination toolbar */
     const PaginationToolbar = ({ showAddButton = false }) => (
@@ -348,7 +364,13 @@ const SuperAdminProfessorEducation = () => {
                             </TableRow>
                         </TableHead>
 
-                        <TableBody>
+                        <TableBody
+                            sx={{
+                                border: `1px solid ${borderColor}`,
+                                "& .MuiTableRow-root:nth-of-type(odd)": { backgroundColor: "#ffffff" },
+                                "& .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "lightgray" },
+                            }}
+                        >
                             {list.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={6} align="center" sx={{ border: `1px solid ${borderColor}` }}>
@@ -463,29 +485,37 @@ const SuperAdminProfessorEducation = () => {
                                 <Autocomplete
                                     fullWidth
                                     options={profList}
-                                    value={
-                                        profList.find(p => String(p.person_id) === String(personId)) || null
-                                    }
-                                    onChange={(event, newValue) => {
+                                    value={selectedProfessor}
+                                    onChange={(_event, newValue) => {
                                         setPersonId(newValue ? newValue.person_id : "");
                                     }}
+                                    // ── Performance fixes ──────────────────────────────────
+                                    filterOptions={filterOptions}
                                     getOptionLabel={(option) =>
-                                        `${option.lname}, ${option.fname} ${option.mname || ""}`
+                                        `${option.lname}, ${option.fname}${option.mname ? ` ${option.mname}` : ""}`
                                     }
                                     isOptionEqualToValue={(option, value) =>
                                         option.person_id === value.person_id
                                     }
+                                    // Cap the visible list height so the browser only renders ~8 rows
+                                    ListboxProps={{ style: { maxHeight: 240 } }}
+                                    // Disable built-in browser autocomplete that fights MUI
+                                    componentsProps={{ popper: { placement: "bottom-start" } }}
                                     renderInput={(params) => (
                                         <TextField
                                             {...params}
                                             label="Professor"
-                                            placeholder="Search professor..."
+                                            placeholder="Type last name to search…"
                                             fullWidth
+                                            inputProps={{
+                                                ...params.inputProps,
+                                                autoComplete: "off", // prevent browser autofill overlay
+                                            }}
                                         />
                                     )}
                                     renderOption={(props, option) => (
                                         <li {...props} key={option.person_id}>
-                                            {option.lname}, {option.fname} {option.mname || ""}
+                                            {option.lname}, {option.fname}{option.mname ? ` ${option.mname}` : ""}
                                         </li>
                                     )}
                                 />
@@ -517,9 +547,7 @@ const SuperAdminProfessorEducation = () => {
                             </Grid>
                         )}
 
-
                         <Grid item xs={12}>
-
                             <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2, mt: 1 }}>
                                 Education Details:
                             </Typography>

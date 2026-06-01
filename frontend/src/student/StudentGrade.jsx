@@ -24,11 +24,11 @@ import ClassIcon from "@mui/icons-material/Class";
 import FilterNoneIcon from "@mui/icons-material/FilterNone";
 // ─── Remark Badge ─────────────────────────────────────────────────
 const REMARK_MAP = {
-  0: { label: "Ongoing",    bg: "#E8F5E9", color: "#9e9c1e", border: "#807700" },
-  1: { label: "Passed",     bg: "#E8F5E9", color: "#2E7D32", border: "#A5D6A7" },
-  2: { label: "Failed",     bg: "#FFEBEE", color: "#C62828", border: "#EF9A9A" },
+  0: { label: "Ongoing", bg: "#E8F5E9", color: "#9e9c1e", border: "#807700" },
+  1: { label: "Passed", bg: "#E8F5E9", color: "#2E7D32", border: "#A5D6A7" },
+  2: { label: "Failed", bg: "#FFEBEE", color: "#C62828", border: "#EF9A9A" },
   3: { label: "Incomplete", bg: "#FFF8E1", color: "#E65100", border: "#FFE082" },
-  4: { label: "Dropped",    bg: "#F3F4F6", color: "#4B5563", border: "#D1D5DB" },
+  4: { label: "Dropped", bg: "#F3F4F6", color: "#4B5563", border: "#D1D5DB" },
 };
 
 const RemarkBadge = ({ value }) => {
@@ -113,15 +113,23 @@ const canShowGrade = (subject, latestMigratedTermKey) => {
 };
 
 // ─── Mobile grade card ────────────────────────────────────────────
-const MobileGradeCard = ({ row, index, borderColor, subtitleColor, titleColor }) => (
-  <Box sx={{
-    border: `1px solid ${borderColor}`,
-    borderRadius: "8px",
-    p: 1.5,
-    mb: 1.5,
-    backgroundColor: "#fff",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-  }}>
+const MobileGradeCard = ({
+  row,
+  index,
+  borderColor,
+  subtitleColor,
+  titleColor,
+}) => (
+  <Box
+    sx={{
+      border: `1px solid ${borderColor}`,
+      borderRadius: "8px",
+      p: 1.5,
+      mb: 1.5,
+      backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+      boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+    }}
+  >
     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 0.5 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 700, fontSize: 13, color: titleColor, mb: 0.2 }}>
@@ -173,14 +181,14 @@ const MobileGradeCard = ({ row, index, borderColor, subtitleColor, titleColor })
 const StudentGradingPage = () => {
   const settings = useContext(SettingsContext);
 
-  const [titleColor,     setTitleColor]     = useState("#000000");
-  const [subtitleColor,  setSubtitleColor]  = useState("#555555");
-  const [borderColor,    setBorderColor]    = useState("#e0e0e0");
-  const [mainButtonColor,setMainButtonColor]= useState("#1976d2");
-  const [fetchedLogo,    setFetchedLogo]    = useState(null);
-  const [companyName,    setCompanyName]    = useState("");
-  const [shortTerm,      setShortTerm]      = useState("");
-  const [campusAddress,  setCampusAddress]  = useState("");
+  const [titleColor, setTitleColor] = useState("#000000");
+  const [subtitleColor, setSubtitleColor] = useState("#555555");
+  const [borderColor, setBorderColor] = useState("#e0e0e0");
+  const [mainButtonColor, setMainButtonColor] = useState("#1976d2");
+  const [fetchedLogo, setFetchedLogo] = useState(null);
+  const [companyName, setCompanyName] = useState("");
+  const [shortTerm, setShortTerm] = useState("");
+  const [campusAddress, setCampusAddress] = useState("");
 
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
@@ -192,29 +200,29 @@ const StudentGradingPage = () => {
 
   useEffect(() => {
     if (!settings) return;
-    if (settings.title_color)       setTitleColor(settings.title_color);
-    if (settings.subtitle_color)    setSubtitleColor(settings.subtitle_color);
-    if (settings.border_color)      setBorderColor(settings.border_color);
+    if (settings.title_color) setTitleColor(settings.title_color);
+    if (settings.subtitle_color) setSubtitleColor(settings.subtitle_color);
+    if (settings.border_color) setBorderColor(settings.border_color);
     if (settings.main_button_color) setMainButtonColor(settings.main_button_color);
-    if (settings.logo_url)          setFetchedLogo(`${API_BASE_URL}${settings.logo_url}`);
-    else                            setFetchedLogo(EaristLogo);
-    if (settings.company_name)      setCompanyName(settings.company_name);
-    if (settings.short_term)        setShortTerm(settings.short_term);
-    if (settings.campus_address)    setCampusAddress(settings.campus_address);
+    if (settings.logo_url) setFetchedLogo(`${API_BASE_URL}${settings.logo_url}`);
+    else setFetchedLogo(EaristLogo);
+    if (settings.company_name) setCompanyName(settings.company_name);
+    if (settings.short_term) setShortTerm(settings.short_term);
+    if (settings.campus_address) setCampusAddress(settings.campus_address);
   }, [settings]);
 
-  const [userID,      setUserID]      = useState("");
-  const [userRole,    setUserRole]    = useState("");
-  const [studentGrade,setStudentGrade]= useState([]);
-  const [loading,     setLoading]     = useState(true);
-  const [message,     setMessage]     = useState("");
-  const [gradingActive,setGradingActive] = useState(false);
+  const [userID, setUserID] = useState("");
+  const [userRole, setUserRole] = useState("");
+  const [studentGrade, setStudentGrade] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
+  const [gradingActive, setGradingActive] = useState(false);
   const [matriculationBalanceInfo, setMatriculationBalanceInfo] = useState({ hasBalance: false, balance: 0 });
 
   useEffect(() => {
     const storedUser = localStorage.getItem("email");
     const storedRole = localStorage.getItem("role");
-    const storedID   = localStorage.getItem("person_id");
+    const storedID = localStorage.getItem("person_id");
     if (storedUser && storedRole && storedID) {
       setUserRole(storedRole);
       setUserID(storedID);
@@ -262,11 +270,11 @@ const StudentGradingPage = () => {
         if (!allReleased) {
           return termSubjects.map((s) => ({
             ...s,
-            final_grade:        canShowGrade(s, latestMigratedTermKey) ? s.final_grade        : null,
-            numeric_grade:      canShowGrade(s, latestMigratedTermKey) ? s.numeric_grade      : null,
-            descriptive_grade:  canShowGrade(s, latestMigratedTermKey) ? s.descriptive_grade  : null,
-            en_remarks:         canShowGrade(s, latestMigratedTermKey) ? s.en_remarks         : null,
-            gwa:                canShowGrade(s, latestMigratedTermKey) ? s.gwa                : null,
+            final_grade: canShowGrade(s, latestMigratedTermKey) ? s.final_grade : null,
+            numeric_grade: canShowGrade(s, latestMigratedTermKey) ? s.numeric_grade : null,
+            descriptive_grade: canShowGrade(s, latestMigratedTermKey) ? s.descriptive_grade : null,
+            en_remarks: canShowGrade(s, latestMigratedTermKey) ? s.en_remarks : null,
+            gwa: canShowGrade(s, latestMigratedTermKey) ? s.gwa : null,
           }));
         }
         return termSubjects;
@@ -303,7 +311,7 @@ const StudentGradingPage = () => {
 
   const rawTerms = [...new Set(studentGrade.map((row) => `${row.year_level_description} ${row.semester_description}`))];
   const sortedTerms = sortTerms(rawTerms);
-  const headerBg   = settings?.header_color || "#1976d2";
+  const headerBg = settings?.header_color || "#1976d2";
   const programInfo = studentGrade[0] || null;
   const formattedMatriculationBalance = matriculationBalanceInfo.balance.toLocaleString(undefined, {
     minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -404,9 +412,9 @@ const StudentGradingPage = () => {
             .filter((row) => `${row.year_level_description} ${row.semester_description}` === term)
             .sort((a, b) => (a.course_code || "").localeCompare(b.course_code || ""));
 
-          const yearLevel    = termSubjects[0]?.year_level_description;
-          const semesterLabel= termSubjects[0]?.semester_description;
-          const gwaValue     = termSubjects[0]?.gwa;
+          const yearLevel = termSubjects[0]?.year_level_description;
+          const semesterLabel = termSubjects[0]?.semester_description;
+          const gwaValue = termSubjects[0]?.gwa;
 
           return (
             <Box key={idx} sx={{ mb: 5 }}>
@@ -498,21 +506,21 @@ const StudentGradingPage = () => {
                 </Box>
               ) : (
                 <TableContainer component={Paper} elevation={0} sx={{
-                  border: `1px solid ${borderColor}`, borderRadius: "10px",
+                  border: `1px solid ${borderColor}`,
                   overflow: "hidden",
                 }}>
                   <Table size="small" sx={{ tableLayout: "fixed" }}>
                     <TableHead>
                       <TableRow>
                         {[
-                          { label: "#",           width: "48px",  align: "center" },
-                          { label: "Code",        width: "120px"               },
-                          { label: "Subject",     width: undefined             },
-                          { label: "Faculty",     width: "200px"               },
-                          { label: "Units",       width: "70px",  align: "center" },
-                          { label: "Section",     width: "120px", align: "center" },
+                          { label: "#", width: "48px", align: "center" },
+                          { label: "Code", width: "120px" },
+                          { label: "Subject", width: undefined },
+                          { label: "Faculty", width: "200px" },
+                          { label: "Units", width: "70px", align: "center" },
+                          { label: "Section", width: "120px", align: "center" },
                           { label: "Final Grade", width: "110px", align: "center" },
-                          { label: "Status",      width: "120px", align: "center" },
+                          { label: "Status", width: "120px", align: "center" },
                         ].map(({ label, width, align }) => (
                           <TableCell key={label} sx={{ ...headCell, width, textAlign: align || "left", border: `1px solid ${borderColor}` }}>
                             {label}
@@ -522,7 +530,18 @@ const StudentGradingPage = () => {
                     </TableHead>
                     <TableBody>
                       {termSubjects.map((row, i) => (
-                        <TableRow key={i} sx={{ "&:hover": { backgroundColor: "#f9f9f9" }, "&:last-child td": { borderBottom: "none" } }}>
+                        <TableRow
+                          key={i}
+                          sx={{
+                            backgroundColor: i % 2 === 0 ? "#ffffff" : "lightgray",
+                            "&:hover": {
+                              backgroundColor: i % 2 === 0 ? "#f5f5f5" : "lightgray",
+                            },
+                            "&:last-child td": {
+                              borderBottom: "none",
+                            },
+                          }}
+                        >
                           <TableCell sx={{ ...bodyCell, border: `1px solid ${borderColor}`, textAlign: "center", color: subtitleColor, fontSize: 12 }}>
                             {i + 1}
                           </TableCell>

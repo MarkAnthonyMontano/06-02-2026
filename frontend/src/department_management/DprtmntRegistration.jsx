@@ -399,13 +399,15 @@ const DepartmentRegistration = () => {
       >
 
         <Grid container spacing={2}>
-          {departmentList.map((department) => (
+          {departmentList.map((department, index) => (
             <Grid item xs={12} sm={6} md={3} key={department.dprtmnt_id}>
               <Card
                 elevation={0}
                 sx={{
                   border: `1px solid ${borderColor}`,
                   borderRadius: 3,
+                  backgroundColor: index % 2 === 0 ? "white" : "lightgray",
+
                   transition: "all 0.2s ease",
                   "&:hover": {
                     boxShadow: 4,
@@ -540,7 +542,7 @@ const DepartmentRegistration = () => {
             />
 
             <Typography fontWeight="bold" mb={1} mt={2}>
-             Department Code:
+              Department Code:
             </Typography>
 
             <TextField
@@ -562,7 +564,7 @@ const DepartmentRegistration = () => {
           }}
         >
           <Button
-          color="error"
+            color="error"
             variant="outlined"
             sx={{
               textTransform: "none",

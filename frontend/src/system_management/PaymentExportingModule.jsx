@@ -493,7 +493,7 @@ const PaymentExportingModule = () => {
 
             <hr style={{ border: "1px solid #ccc", width: "100%" }} />
             <br />
-               <br />
+            <br />
 
             <TableContainer component={Paper} sx={{ width: '100%', border: `1px solid ${borderColor}`, }}>
                 <Table>
@@ -691,8 +691,8 @@ const PaymentExportingModule = () => {
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={closeExportConfirm}
-                 color="error"
-            variant="outlined"
+                        color="error"
+                        variant="outlined"
                     >
                         Cancel
                     </Button>

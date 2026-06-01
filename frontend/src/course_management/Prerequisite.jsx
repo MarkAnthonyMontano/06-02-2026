@@ -307,7 +307,7 @@ const CoursePanelMap = () => {
                         fontSize: "36px",
                     }}
                 >
-                   PREREQUISITE
+                    PREREQUISITE
                 </Typography>
             </Box>
 
@@ -522,7 +522,9 @@ const CoursePanelMap = () => {
 
                                                         <tbody>
                                                             {semesterCourses.map((course, index) => (
-                                                                <tr key={course.program_tagging_id}>
+                                                                <tr key={course.program_tagging_id} style={{
+                                                                    backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                                                                }}>
                                                                     <td style={{ ...cellStyle, textAlign: "center" }}>{index + 1}</td>
                                                                     <td style={cellStyle}>{course.course_code}</td>
                                                                     <td style={cellStyle}>{course.course_description}</td>

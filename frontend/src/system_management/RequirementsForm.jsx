@@ -304,7 +304,7 @@ const RequirementsForm = () => {
           requirements_description: description,
           short_label: shortLabel,
           category: category,
-       
+
           is_optional: isOptional,
           applicant_type: applicantType
         }, permissionHeaders);
@@ -638,27 +638,27 @@ const RequirementsForm = () => {
                     </Button>
 
                     {showCreateActions && (
-                    <Button
-                      variant="contained"
-                      onClick={handleOpenAddDialog}
-                      disabled={!canCreate}
-                      sx={{
-                        backgroundColor: "#1976d2", // ✅ Blue
-                        color: "#fff",
-                        opacity: canCreate ? 1 : 0.5,
-                        fontWeight: "bold",
-                        borderRadius: "8px",
-                        width: "250px",
-                        textTransform: "none",
-                        px: 2,
-                        mr: "15px",
-                        '&:hover': {
-                          backgroundColor: "#1565c0" // darker blue hover
-                        }
-                      }}
-                    >
-                      + Add Requirements
-                    </Button>
+                      <Button
+                        variant="contained"
+                        onClick={handleOpenAddDialog}
+                        disabled={!canCreate}
+                        sx={{
+                          backgroundColor: "#1976d2", // ✅ Blue
+                          color: "#fff",
+                          opacity: canCreate ? 1 : 0.5,
+                          fontWeight: "bold",
+                          borderRadius: "8px",
+                          width: "250px",
+                          textTransform: "none",
+                          px: 2,
+                          mr: "15px",
+                          '&:hover': {
+                            backgroundColor: "#1565c0" // darker blue hover
+                          }
+                        }}
+                      >
+                        + Add Requirements
+                      </Button>
                     )}
 
                   </Box>
@@ -687,7 +687,7 @@ const RequirementsForm = () => {
               <TableCell sx={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>
                 Applicant Type
               </TableCell>
-            
+
               <TableCell sx={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>Optional</TableCell>
               {showActionColumn && (
                 <TableCell sx={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>Actions</TableCell>
@@ -698,7 +698,17 @@ const RequirementsForm = () => {
           </TableHead>
 
           {/* BODY */}
-          <TableBody>
+          <TableBody
+            sx={{
+              border: `1px solid ${borderColor}`,
+              "& .MuiTableRow-root:nth-of-type(odd)": {
+                backgroundColor: "#ffffff",
+              },
+              "& .MuiTableRow-root:nth-of-type(even)": {
+                backgroundColor: "lightgray",
+              },
+            }}
+          >
             {paginatedRequirements.map((req, index) => (
 
               <TableRow key={req.id}>
@@ -722,11 +732,11 @@ const RequirementsForm = () => {
                 <TableCell sx={{ border: `1px solid ${borderColor}` }}>
                   {req.category || "Main"}
                 </TableCell>
-             <TableCell sx={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>
-  {applicantTypeMap[req.applicant_type] || "All Applicants"}
-</TableCell>
+                <TableCell sx={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>
+                  {applicantTypeMap[req.applicant_type] || "All Applicants"}
+                </TableCell>
 
-           
+
                 <TableCell sx={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>
                   {req.is_optional ? "Yes" : "No"}
                 </TableCell>
@@ -734,67 +744,67 @@ const RequirementsForm = () => {
                 {/* ACTIONS */}
                 {showActionColumn && (
                   <TableCell
-                  sx={{
-                    border: `1px solid ${borderColor}`,
-                    textAlign: "center",
-                    display: "flex",
-                    gap: "10px",
-                    justifyContent: "center"
-                  }}
-                >
-                  {canEdit && (
-                    <Button
-                    variant="contained"
-                    size="small"
-                    style={{
-                      backgroundColor: "green",
-                      color: "white",
-                      border: "none",
-                      borderRadius: "5px",
-                      padding: "8px 14px",
-
-                      cursor: "pointer",
-                      width: "100px",
-                      height: "40px",
+                    sx={{
+                      border: `1px solid ${borderColor}`,
+                      textAlign: "center",
                       display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "5px",
-                    }}
-                    onClick={() => handleOpenEditDialog(req)}
-                  >
-                    <EditIcon fontSize="small" /> Edit
-                    </Button>
-                  )}
-
-                  {canDelete && (
-                    <Button
-                    variant="contained"
-                    size="small"
-                    style={{
-
-                      backgroundColor: "#9E0000",
-                      color: "white",
-                      border: "none",
-                      borderRadius: "5px",
-                      padding: "8px 14px",
-                      cursor: "pointer",
-                      width: "100px",
-                      height: "40px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "5px",
-                    }}
-                    onClick={() => {
-                      setRequirementToDelete(req);
-                      setOpenDeleteDialog(true);
+                      gap: "10px",
+                      justifyContent: "center"
                     }}
                   >
-                    <DeleteIcon fontSize="small" /> Delete
-                    </Button>
-                  )}
-                </TableCell>
+                    {canEdit && (
+                      <Button
+                        variant="contained"
+                        size="small"
+                        style={{
+                          backgroundColor: "green",
+                          color: "white",
+                          border: "none",
+                          borderRadius: "5px",
+                          padding: "8px 14px",
+
+                          cursor: "pointer",
+                          width: "100px",
+                          height: "40px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "5px",
+                        }}
+                        onClick={() => handleOpenEditDialog(req)}
+                      >
+                        <EditIcon fontSize="small" /> Edit
+                      </Button>
+                    )}
+
+                    {canDelete && (
+                      <Button
+                        variant="contained"
+                        size="small"
+                        style={{
+
+                          backgroundColor: "#9E0000",
+                          color: "white",
+                          border: "none",
+                          borderRadius: "5px",
+                          padding: "8px 14px",
+                          cursor: "pointer",
+                          width: "100px",
+                          height: "40px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "5px",
+                        }}
+                        onClick={() => {
+                          setRequirementToDelete(req);
+                          setOpenDeleteDialog(true);
+                        }}
+                      >
+                        <DeleteIcon fontSize="small" /> Delete
+                      </Button>
+                    )}
+                  </TableCell>
                 )}
 
               </TableRow>
@@ -1086,8 +1096,8 @@ const RequirementsForm = () => {
             </Select>
           </FormControl>
 
-      
-      
+
+
           <br />
 
           <Typography

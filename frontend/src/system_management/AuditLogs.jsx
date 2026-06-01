@@ -420,7 +420,7 @@ const AuditLogs = () => {
         >
           <Box sx={{}} />
 
-          {paginatedLogs.map((log) => {
+          {paginatedLogs.map((log, index) => {
             const severityValue = String(log.severity || "INFO").toUpperCase();
             const severityStyle = severityColors[severityValue] || severityColors.INFO;
 
@@ -464,16 +464,16 @@ const AuditLogs = () => {
                   />
                 </Box>
 
-                <Paper
-                  elevation={0}
-                  sx={{
-                    p: 1.5,
-                    border: `1px solid ${borderColor}`,
-                    borderLeft: `4px solid ${severityStyle.border}`,
-                    borderRadius: 1,
-                    backgroundColor: "#fff",
-                  }}
-                >
+                    <Paper
+        elevation={0}
+        sx={{
+          p: 1.5,
+          border: `1px solid ${borderColor}`,
+          borderLeft: `4px solid ${severityStyle.border}`,
+          borderRadius: 1,
+          backgroundColor: index % 2 === 0 ? "white" : "lightgray",
+        }}
+      >
                   <Box display="flex" gap={1} flexWrap="wrap" alignItems="center" mb={0.75}>
                     <Chip
                       label={severityValue}

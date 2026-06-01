@@ -1283,12 +1283,12 @@ const StudentNumbering = () => {
                         <Box display="flex" alignItems="center" gap={1}>
                             <Typography fontSize={13} sx={{ minWidth: "100px" }}>Program:</Typography>
                             <FormControl size="small" sx={{ width: "350px" }}>
-                                    <Select
-                                        value={selectedProgramFilter}
-                                        onChange={(e) => setSelectedProgramFilter(e.target.value)}
-                                        disabled={isProgramLocked}
-                                        displayEmpty
-                                    >
+                                <Select
+                                    value={selectedProgramFilter}
+                                    onChange={(e) => setSelectedProgramFilter(e.target.value)}
+                                    disabled={isProgramLocked}
+                                    displayEmpty
+                                >
                                     {!isProgramLocked && <MenuItem value="">All Programs</MenuItem>}
                                     {curriculumOptions.map((prog) => (
                                         <MenuItem key={prog.curriculum_id} value={prog.program_code}>
@@ -1492,13 +1492,21 @@ const StudentNumbering = () => {
                             sx={{
                                 p: 1,
                                 mb: 0.5,
-
                                 border: '2px solid #800000',
                                 cursor: 'pointer',
+
                                 backgroundColor:
-                                    selectedPerson?.person_id === person.person_id ? '#800000' : 'white',
+                                    selectedPerson?.person_id === person.person_id
+                                        ? '#800000'
+                                        : index % 2 === 0
+                                            ? '#ffffff'
+                                            : 'lightgray',
+
                                 color:
-                                    selectedPerson?.person_id === person.person_id ? 'white' : '#800000',
+                                    selectedPerson?.person_id === person.person_id
+                                        ? 'white'
+                                        : '#800000',
+
                                 '&:hover': {
                                     backgroundColor: '#800000',
                                     color: 'white',

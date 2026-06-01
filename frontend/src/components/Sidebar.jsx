@@ -726,12 +726,12 @@ const SideBar = ({
   const courseMenuGroups = [{
     key: "courseManagement", label: "Course Management", icon: MenuBook, items: [
       { title: "Program Tagging Panel", link: "/program_tagging", icon: CollectionsBookmark, page_id: 35 },
-      { title: "Program Panel Form", link: "/program_panel", icon: LibraryBooks, page_id: 34 },
-      { title: "Create Curriculum", link: "/curriculum_panel", icon: EditNote, page_id: 18 },
-      { title: "Course Panel Form", link: "/course_panel", icon: MenuBook, page_id: 16 },
-      { title: "NSTP Tagging", link: "/nstp_tagging", icon: MenuBook, page_id: 149 },
+      { title: "Program Panel", link: "/program_panel", icon: LibraryBooks, page_id: 34 },
+      { title: "Curriculum Panel", link: "/curriculum_panel", icon: EditNote, page_id: 18 },
+      { title: "Course Panel", link: "/course_panel", icon: MenuBook, page_id: 16 },
+      { title: "NSTP Tagging Panel", link: "/nstp_tagging", icon: MenuBook, page_id: 149 },
       { title: "Program Payment", link: "/program_payment", icon: LibraryBooks, page_id: 111 },
-      { title: "Program Unit", link: "/program_unit", icon: MenuBook, page_id: 113 },
+      { title: "Program Units", link: "/program_unit", icon: MenuBook, page_id: 113 },
       { title: "Prerequisite", link: "/prerequisite", icon: MenuBook, page_id: 112 },
     ]
   }];
@@ -764,11 +764,10 @@ const SideBar = ({
     { key: "systemLogs", label: "System Logs", icon: HistoryEdu, items: [{ title: "Audit Logs", link: "/audit_logs", icon: HistoryEdu, page_id: 95 }] },
   ];
   const accountMenuGroups = [
-    { key: "generalSettings", label: "General Settings", icon: Settings, items: [{ title: "Settings", link: "/registrar_reset_password", icon: Settings, page_id: 73 }, { title: "Migration Data Panel", link: "/migration_data_panel", icon: CloudUpload, page_id: 114 }, { title: "Upload Enrolled Subject", link: "/upload_enrolled_subject", icon: CloudUpload }] },
     { key: "accountCreation", label: "Account Creation", icon: PersonAdd, items: [{ title: "Add Faculty Accounts", link: "/register_prof", icon: PersonAdd, page_id: 70 }, { title: "Add Registrar Account", link: "/register_registrar", icon: AdminPanelSettings, page_id: 71 }, { title: "Create Student Account", link: "/student_accounts", icon: School, page_id: 143 }] },
     { key: "facultyManagement", label: "Faculty Management", icon: SupervisorAccount, items: [{ title: "Professor Education", link: "/superadmin_professor_education", icon: School, page_id: 109 }] },
-    { key: "applicantManagement", label: "Applicant Management", icon: Badge, items: [{ title: "Applicant Information", link: "/super_admin_applicant_dashboard1", icon: Info, page_id: 75 }, { title: "Applicant Upload Requirements", link: "/applicant_requirements_uploader", icon: Assignment, page_id: 84 }] },
-    { key: "studentManagement", label: "Student Management", icon: School, items: [{ title: "Student Information", link: "/super_admin_student_dashboard1", icon: Info, page_id: 86 }, { title: "Student Upload Requirements", link: "/student_requirements_uploader", icon: Assignment, page_id: 150 }, { title: "Archive", link: "/archived", icon: FolderCopy, page_id: 142 }] },
+    { key: "applicantManagement", label: "Applicant Management", icon: Badge, items: [{ title: "Applicant Information", link: "/super_admin_applicant_dashboard1", icon: Info, page_id: 75 }, { title: "Applicant Online Requirements", link: "/applicant_requirements_uploader", icon: Assignment, page_id: 84 }] },
+    { key: "studentManagement", label: "Student Management", icon: School, items: [{ title: "Student Information", link: "/super_admin_student_dashboard1", icon: Info, page_id: 86 }, { title: "Student Online Requirements", link: "/student_requirements_uploader", icon: Assignment, page_id: 150 }, { title: "Archive", link: "/archived", icon: FolderCopy, page_id: 142 }] },
     { key: "accessControl", label: "Access Control", icon: Security, items: [{ title: "User Page Access", link: "/user_page_access", icon: Security, page_id: 72 }, { title: "Page Table", link: "/page_crud", icon: TableChart, page_id: 72 }] },
     { key: "passwordManagement", label: "Password Management", icon: LockReset, items: [{ title: "Applicant Reset Password", link: "/superadmin_applicant_reset_password", icon: People, page_id: 81 }, { title: "Student Reset Password", link: "/superadmin_student_reset_password", icon: School, page_id: 91 }, { title: "Faculty Reset Password", link: "/superadmin_faculty_reset_password", icon: SupervisorAccount, page_id: 82 }, { title: "Registrar Reset Password", link: "/superadmin_registrar_reset_password", icon: AdminPanelSettings, page_id: 83 }] },
   ];

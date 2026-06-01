@@ -533,7 +533,7 @@ const SchoolYearPanel = () => {
       </TableContainer>
 
 
-      <Box sx={{ maxHeight: 750, overflowY: "auto" }}>
+      <Box sx={{overflowY: "auto" }}>
         <table className="w-full text-sm" style={{ borderCollapse: "collapse", border: `1px solid ${borderColor}` }}>
           <thead>
             <tr style={{ backgroundColor: "#F5f5f5", color: "#000" }}>
@@ -548,7 +548,9 @@ const SchoolYearPanel = () => {
           </thead>
           <tbody>
             {filteredSchoolYears.length > 0 ? paginatedSchoolYears.map((sy, index) => (
-              <tr key={index} style={{ backgroundColor: sy.astatus === 1 ? "#d4edda" : "transparent", color: sy.astatus === 1 ? "#155724" : "inherit" }}>
+              <tr key={index}   style={{
+                  backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                }}>
                 <td className="p-2 text-center" style={{ border: `1px solid ${borderColor}` }}>{startIndex + index + 1}</td>
                 <td className="p-2 text-center" style={{ border: `1px solid ${borderColor}` }}>{`${sy.year_description}-${parseInt(sy.year_description) + 1}`}</td>
                 <td className="p-2 text-center" style={{ border: `1px solid ${borderColor}` }}>{sy.semester_description}</td>

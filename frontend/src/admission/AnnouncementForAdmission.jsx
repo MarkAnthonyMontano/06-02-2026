@@ -116,8 +116,8 @@ const AnnouncementPanel = () => {
         }
     }, []);
 
-   const tabs = [
-   
+    const tabs = [
+
         {
             label: "Verify Documents Room Assignment",
             to: "/verify_document_schedule",
@@ -840,8 +840,11 @@ const AnnouncementPanel = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {paginatedAnnouncements.map((a) => (
-                                <tr key={a.id} style={{ height: "75px" }}>
+                            {paginatedAnnouncements.map((a, index) => (
+                                <tr key={a.id} style={{
+                                    height: "75px",
+                                    backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                                }}>
                                     <td style={{ border: `1px solid ${borderColor}`, padding: "8px", textAlign: "center", width: "200px" }}>
                                         {a.title}
                                     </td>

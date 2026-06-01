@@ -507,7 +507,7 @@ const InterviewerApplicantList = () => {
 
 
   return (
-     <Box
+    <Box
       sx={{
         height: "calc(100vh - 150px)",
         overflowY: "auto",
@@ -530,11 +530,11 @@ const InterviewerApplicantList = () => {
             fontSize: '36px',
           }}
         >
-              INTERVIEWER / QUALIFYING APPLICANT LIST
+          INTERVIEWER / QUALIFYING APPLICANT LIST
         </Typography>
 
 
-      <TextField
+        <TextField
           variant="outlined"
           placeholder="Search Qualifying / Interviewer Name / Email"
           size="small"
@@ -621,8 +621,8 @@ const InterviewerApplicantList = () => {
         ))}
       </Box> */}
 
-     <br/>
-     <br/>
+      <br />
+      <br />
 
       {interviewerData && (
         <Box
@@ -728,7 +728,17 @@ const InterviewerApplicantList = () => {
               </TableRow>
             </TableHead>
 
-            <TableBody>
+            <TableBody
+              sx={{
+                border: `1px solid ${borderColor}`,
+                "& .MuiTableRow-root:nth-of-type(odd)": {
+                  backgroundColor: "#ffffff",
+                },
+                "& .MuiTableRow-root:nth-of-type(even)": {
+                  backgroundColor: "lightgray",
+                },
+              }}
+            >
               {applicants.map((a, idx) => (
                 <TableRow key={idx}>
                   <TableCell align="center" sx={{ border: `2px solid ${borderColor}` }}>{idx + 1}</TableCell>

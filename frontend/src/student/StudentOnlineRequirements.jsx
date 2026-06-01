@@ -605,7 +605,7 @@ const StudentOnlineRequirements = () => {
           </Button>
         </DialogActions>
       </Dialog>
-      
+
       {/* Page Header */}
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", mb: 2 }}>
         <Typography
@@ -766,7 +766,17 @@ const StudentOnlineRequirements = () => {
                       ))}
                     </TableRow>
                   </TableHead>
-                  <TableBody>
+                  <TableBody
+                    sx={{
+                      border: `1px solid ${borderColor}`,
+                      "& .MuiTableRow-root:nth-of-type(odd)": {
+                        backgroundColor: "#ffffff",
+                      },
+                      "& .MuiTableRow-root:nth-of-type(even)": {
+                        backgroundColor: "lightgray",
+                      },
+                    }}
+                  >
                     {docs.map((doc) =>
                       renderRow({
                         id: doc.id,

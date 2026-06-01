@@ -420,7 +420,17 @@ const SemesterPanel = () => {
             </TableRow>
           </TableHead>
 
-          <TableBody>
+           <TableBody
+                     sx={{
+                       border: `1px solid ${borderColor}`,
+                       "& .MuiTableRow-root:nth-of-type(odd)": {
+                         backgroundColor: "#ffffff",
+                       },
+                       "& .MuiTableRow-root:nth-of-type(even)": {
+                         backgroundColor: "lightgray",
+                       },
+                     }}
+                   >
             {paginated.map((sem, i) => (
               <TableRow key={sem.semester_id}>
                 <TableCell sx={{ border: `1px solid ${borderColor}`, textAlign: "center" }}>{startIndex + i + 1}</TableCell>

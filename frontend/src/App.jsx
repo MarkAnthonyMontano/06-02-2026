@@ -48,7 +48,7 @@ const RegisterProf = lazy(() => import("./account_management/RegisterProf"));
 const RegisterRegistrar = lazy(() => import("./account_management/RegisterRegistrar"));
 const RegisterStudent = lazy(() => import("./account_management/RegisterStudent"));
 const RegistrarResetPassword = lazy(() => import("./account_management/RegistrarResetPassword"));
-const StudentGradeFile = lazy(() => import("./account_management/StudentGradeFile"));
+const StudentGradeFile = lazy(() => import("./system_management/StudentGradeFile"));
 const SuperAdminApplicantDashboard1 = lazy(() => import("./account_management/SuperAdminApplicantDashboard1"));
 const SuperAdminApplicantDashboard2 = lazy(() => import("./account_management/SuperAdminApplicantDashboard2"));
 const SuperAdminApplicantDashboard3 = lazy(() => import("./account_management/SuperAdminApplicantDashboard3"));
@@ -87,7 +87,7 @@ const EvaluatorApplicantList = lazy(() => import("./admission/EvaluatorApplicant
 const EvaluatorScheduleTile = lazy(() => import("./admission/EvaluatorScheduleTile"));
 const ProctorApplicantList = lazy(() => import("./admission/ProctorApplicantList"));
 const RegistrarExaminationProfile = lazy(() => import("./admission/RegistrarExaminationProfile"));
-const RoomRegistration = lazy(() => import("./admission/RoomRegistration"));
+const RoomRegistration = lazy(() => import("./system_management/RoomRegistration"));
 const StudentRequirements = lazy(() => import("./admission/StudentRequirements"));
 const VerifyDocumentsSchedule = lazy(() => import("./admission/VerifyDocumentsSchedule"));
 const VerifyApplicantDocumentSchedule = lazy(() => import("./admission/VerifySchedule"));

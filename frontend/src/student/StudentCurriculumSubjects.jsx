@@ -25,17 +25,17 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 const sortTerms = (terms) =>
   [...terms].sort((a, b) => {
     const getYear = (term) => {
-      if (term.includes("First Year"))  return 1;
+      if (term.includes("First Year")) return 1;
       if (term.includes("Second Year")) return 2;
-      if (term.includes("Third Year"))  return 3;
+      if (term.includes("Third Year")) return 3;
       if (term.includes("Fourth Year")) return 4;
-      if (term.includes("Fifth Year"))  return 5;
+      if (term.includes("Fifth Year")) return 5;
       return 0;
     };
     const getSem = (term) => {
-      if (term.includes("First Semester"))  return 1;
+      if (term.includes("First Semester")) return 1;
       if (term.includes("Second Semester")) return 2;
-      if (term.includes("Summer"))          return 3;
+      if (term.includes("Summer")) return 3;
       return 0;
     };
     const yearA = getYear(a); const yearB = getYear(b);
@@ -47,7 +47,7 @@ const yearLabelMap = {
   "First Year": "1st Year", "Second Year": "2nd Year", "Third Year": "3rd Year",
   "Fourth Year": "4th Year", "Fifth Year": "5th Year",
 };
-const formatYearLabel  = (year) => yearLabelMap[year] || year;
+const formatYearLabel = (year) => yearLabelMap[year] || year;
 const formatAcademicYear = (year) => {
   if (!year) return "";
   if (typeof year === "string" && year.includes("-")) return year;
@@ -64,14 +64,16 @@ const formatUnit = (value) => {
 
 // ─── Mobile subject card ──────────────────────────────────────────
 const MobileSubjectCard = ({ row, index, borderColor, titleColor, subtitleColor }) => (
-  <Box sx={{
-    border: `1px solid ${borderColor}`,
-    borderRadius: "8px",
-    p: 1.5,
-    mb: 1.5,
-    backgroundColor: "#fff",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-  }}>
+  <Box
+    sx={{
+      border: `1px solid ${borderColor}`,
+      borderRadius: "8px",
+      p: 1.5,
+      mb: 1.5,
+      backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+      boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
+    }}
+  >
     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 0.5 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 700, fontSize: 13, color: titleColor, mb: 0.2 }}>
@@ -122,9 +124,9 @@ const MobileSubjectCard = ({ row, index, borderColor, titleColor, subtitleColor 
 const StudentCurriculumSubjects = () => {
   const settings = useContext(SettingsContext);
 
-  const [titleColor,      setTitleColor]      = useState("#000000");
-  const [subtitleColor,   setSubtitleColor]   = useState("#555555");
-  const [borderColor,     setBorderColor]     = useState("#000000");
+  const [titleColor, setTitleColor] = useState("#000000");
+  const [subtitleColor, setSubtitleColor] = useState("#555555");
+  const [borderColor, setBorderColor] = useState("#000000");
   const [mainButtonColor, setMainButtonColor] = useState("#1976d2");
 
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -137,15 +139,15 @@ const StudentCurriculumSubjects = () => {
 
   useEffect(() => {
     if (!settings) return;
-    if (settings.title_color)       setTitleColor(settings.title_color);
-    if (settings.subtitle_color)    setSubtitleColor(settings.subtitle_color);
-    if (settings.border_color)      setBorderColor(settings.border_color);
+    if (settings.title_color) setTitleColor(settings.title_color);
+    if (settings.subtitle_color) setSubtitleColor(settings.subtitle_color);
+    if (settings.border_color) setBorderColor(settings.border_color);
     if (settings.main_button_color) setMainButtonColor(settings.main_button_color);
   }, [settings]);
 
   const [subjects, setSubjects] = useState([]);
-  const [loading,  setLoading]  = useState(true);
-  const [message,  setMessage]  = useState("");
+  const [loading, setLoading] = useState(true);
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
     const storedID = localStorage.getItem("person_id");
@@ -169,7 +171,7 @@ const StudentCurriculumSubjects = () => {
     (row) => `${row.year_level_description} ${row.semester_description}`
   ))];
   const sortedTerms = sortTerms(rawTerms);
-  const headerBg   = settings?.header_color || "#800000";
+  const headerBg = settings?.header_color || "#800000";
   const programInfo = subjects[0];
 
   const headCell = {
@@ -213,11 +215,11 @@ const StudentCurriculumSubjects = () => {
       {sortedTerms.map((term, idx) => {
         const termSubjects = subjects
           .filter((row) => `${row.year_level_description} ${row.semester_description}` === term);
-        const yearLevel    = termSubjects[0]?.year_level_description;
-        const semesterLabel= termSubjects[0]?.semester_description;
+        const yearLevel = termSubjects[0]?.year_level_description;
+        const semesterLabel = termSubjects[0]?.semester_description;
 
-        const totalLec    = termSubjects.reduce((sum, row) => sum + Number(row.lec_unit    || 0), 0);
-        const totalLab    = termSubjects.reduce((sum, row) => sum + Number(row.lab_unit    || 0), 0);
+        const totalLec = termSubjects.reduce((sum, row) => sum + Number(row.lec_unit || 0), 0);
+        const totalLab = termSubjects.reduce((sum, row) => sum + Number(row.lab_unit || 0), 0);
         const totalCourse = termSubjects.reduce((sum, row) => sum + Number(row.course_unit || 0), 0);
 
         return (
@@ -324,25 +326,36 @@ const StudentCurriculumSubjects = () => {
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ ...headCell, width: "40px"  }}>#</TableCell>
+                      <TableCell sx={{ ...headCell, width: "40px" }}>#</TableCell>
                       <TableCell sx={{ ...headCell, width: "110px" }}>Subject Code</TableCell>
                       <TableCell sx={{ ...headCell, width: "320px" }}>Description</TableCell>
-                      <TableCell sx={{ ...headCell, width: "90px"  }}>Section</TableCell>
-                      <TableCell sx={{ ...headCell, width: "90px"  }}>Lec Units</TableCell>
-                      <TableCell sx={{ ...headCell, width: "90px"  }}>Lab Units</TableCell>
+                      <TableCell sx={{ ...headCell, width: "90px" }}>Section</TableCell>
+                      <TableCell sx={{ ...headCell, width: "90px" }}>Lec Units</TableCell>
+                      <TableCell sx={{ ...headCell, width: "90px" }}>Lab Units</TableCell>
                       <TableCell sx={{ ...headCell, width: "110px" }}>Course Units</TableCell>
                       <TableCell sx={{ ...headCell, width: "220px" }}>Schedule</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {termSubjects.map((row, i) => (
-                      <TableRow key={i}>
-                        <TableCell sx={{ ...colStyle, width: "40px"  }}>{i + 1}</TableCell>
+                      <TableRow
+                        key={i}
+                        sx={{
+                          backgroundColor: i % 2 === 0 ? "#ffffff" : "lightgray",
+                          "&:hover": {
+                            backgroundColor: i % 2 === 0 ? "#f5f5f5" : "lightgray",
+                          },
+                          "&:last-child td": {
+                            borderBottom: "none",
+                          },
+                        }}
+                      >
+                        <TableCell sx={{ ...colStyle, width: "40px" }}>{i + 1}</TableCell>
                         <TableCell sx={{ ...colStyle, width: "110px" }}>{row.course_code}</TableCell>
                         <TableCell sx={{ ...colStyle, width: "320px" }}>{row.course_description}</TableCell>
-                        <TableCell sx={{ ...colStyle, width: "90px"  }}></TableCell>
-                        <TableCell sx={{ ...colStyle, width: "90px",  textAlign: "center" }}>{formatUnit(row.lec_unit)}</TableCell>
-                        <TableCell sx={{ ...colStyle, width: "90px",  textAlign: "center" }}>{formatUnit(row.lab_unit)}</TableCell>
+                        <TableCell sx={{ ...colStyle, width: "90px" }}></TableCell>
+                        <TableCell sx={{ ...colStyle, width: "90px", textAlign: "center" }}>{formatUnit(row.lec_unit)}</TableCell>
+                        <TableCell sx={{ ...colStyle, width: "90px", textAlign: "center" }}>{formatUnit(row.lab_unit)}</TableCell>
                         <TableCell sx={{ ...colStyle, width: "110px", textAlign: "center" }}>{formatUnit(row.course_unit)}</TableCell>
                         <TableCell sx={{ ...colStyle, width: "220px", textAlign: "center", whiteSpace: "pre-line" }}>{row.schedule}</TableCell>
                       </TableRow>

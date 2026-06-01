@@ -677,62 +677,81 @@ const StudentScholarshipList = () => {
                 <TableCell sx={{
                   border: `1px solid ${borderColor}`,
                   padding: "10px",
-                  color: "white",
-                  backgroundColor: settings?.header_color || "#1976d2",
+                  color: "black",
+                  textAlign: "center",
+                  backgroundColor: "#f5f5f5",
                 }}
                 >Student Number</TableCell>
                 <TableCell sx={{
                   border: `1px solid ${borderColor}`,
                   padding: "10px",
-                  color: "white",
-                  backgroundColor: settings?.header_color || "#1976d2",
+                   color: "black",
+                  textAlign: "center",
+                  backgroundColor: "#f5f5f5",
                 }}
                 >Last Name</TableCell>
                 <TableCell sx={{
                   border: `1px solid ${borderColor}`,
                   padding: "10px",
-                  color: "white",
-                  backgroundColor: settings?.header_color || "#1976d2",
+                 color: "black",
+                  textAlign: "center",
+                  backgroundColor: "#f5f5f5",
                 }}
                 >First Name</TableCell>
                 <TableCell sx={{
                   border: `1px solid ${borderColor}`,
                   padding: "10px",
-                  color: "white",
-                  backgroundColor: settings?.header_color || "#1976d2",
+                  color: "black",
+                  textAlign: "center",
+                  backgroundColor: "#f5f5f5",
                 }}
                 > Middle Name</TableCell>
                 <TableCell sx={{
                   border: `1px solid ${borderColor}`,
                   padding: "10px",
-                  color: "white",
-                  backgroundColor: settings?.header_color || "#1976d2",
+                   color: "black",
+                  textAlign: "center",
+                  backgroundColor: "#f5f5f5",
                 }}
                 >Extension</TableCell>
                 <TableCell sx={{
                   border: `1px solid ${borderColor}`,
                   padding: "10px",
-                  color: "white",
-                  backgroundColor: settings?.header_color || "#1976d2",
+               color: "black",
+                  textAlign: "center",
+                  backgroundColor: "#f5f5f5",
                 }}
                 >Program Code</TableCell>
                 <TableCell sx={{
                   border: `1px solid ${borderColor}`,
                   padding: "10px",
-                  color: "white",
-                  backgroundColor: settings?.header_color || "#1976d2",
+                   color: "black",
+                  textAlign: "center",
+                  backgroundColor: "#f5f5f5",
                 }}
                 >Program Descriptio</TableCell>
                 <TableCell sx={{
                   border: `1px solid ${borderColor}`,
                   padding: "10px",
-                  color: "white",
-                  backgroundColor: settings?.header_color || "#1976d2",
+                color: "black",
+                  textAlign: "center",
+                  backgroundColor: "#f5f5f5",
                 }}
                 >Major</TableCell>
               </TableRow>
             </TableHead>
-            <TableBody>
+          
+                     <TableBody
+                               sx={{
+                                 border: `1px solid ${borderColor}`,
+                                 "& .MuiTableRow-root:nth-of-type(odd)": {
+                                   backgroundColor: "#ffffff",
+                                 },
+                                 "& .MuiTableRow-root:nth-of-type(even)": {
+                                   backgroundColor: "#f5f5f5",
+                                 },
+                               }}
+                             >
               {!notAssignedLoading && filteredNotAssignedStudents.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} align="center">

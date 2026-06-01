@@ -953,19 +953,29 @@ const SectionSlotMonitoring = () => {
                             <TableCell sx={{ color: "white", textAlign: "center", width: "120px", border: `1px solid ${borderColor}` }}>Enrolled</TableCell>
                         </TableRow>
                     </TableHead>
-                    <TableBody>
+                     <TableBody
+                              sx={{
+                                border: `1px solid ${borderColor}`,
+                                "& .MuiTableRow-root:nth-of-type(odd)": {
+                                  backgroundColor: "#ffffff",
+                                },
+                                "& .MuiTableRow-root:nth-of-type(even)": {
+                                  backgroundColor: "lightgray",
+                                },
+                              }}
+                            >
                         {filteredSlotRows.length > 0 ? (
                             filteredSlotRows.map((row, index) => (
                                 <TableRow key={`${row.department_section_id}-${row.course_id || "section"}-${index}`}>
-                                    <TableCell sx={{ textAlign: "center" }}>{index + 1}</TableCell>
-                                    <TableCell sx={{ textAlign: "center" }}>{row.program_code}-{row.section_description || ""}</TableCell>
-                                    <TableCell sx={{ textAlign: "center" }}>
+                                    <TableCell sx={{ textAlign: "center", border: `1px solid ${borderColor}` }}>{index + 1}</TableCell>
+                                    <TableCell sx={{ textAlign: "center", border: `1px solid ${borderColor}` }}>{row.program_code}-{row.section_description || ""}</TableCell>
+                                    <TableCell sx={{ textAlign: "center", border: `1px solid ${borderColor}` }}>
                                         {row.course_code || (selectedSectionFilter ? "-" : "Select section to view subjects")}
                                     </TableCell>
-                                    <TableCell sx={{ textAlign: "center" }}>
+                                    <TableCell sx={{ textAlign: "center", border: `1px solid ${borderColor}` }}>
                                         {row.schedule || (selectedSectionFilter ? "-" : "Select section to view schedules")}
                                     </TableCell>
-                                    <TableCell sx={{ textAlign: "center" }}>
+                                    <TableCell sx={{ textAlign: "center", border: `1px solid ${borderColor}` }}>
                                         <TextField
                                             type="number"
                                             size="small"

@@ -1206,7 +1206,17 @@ const FacultyMasterList = () => {
               </TableCell>
             </TableRow>
           </TableHead>
-          <TableBody>
+          <TableBody
+            sx={{
+              border: `1px solid ${borderColor}`,
+              "& .MuiTableRow-root:nth-of-type(odd)": {
+                backgroundColor: "#ffffff",
+              },
+              "& .MuiTableRow-root:nth-of-type(even)": {
+                backgroundColor: "lightgray",
+              },
+            }}
+          >
             {groupedList.length > 0 ? (
               groupedList.map((student, index) => (
                 <TableRow key={student.student_number}>
@@ -1346,7 +1356,7 @@ const FacultyMasterList = () => {
                 marginRight: "10px",
               }}
             >
-              <span style={{ margin: 0,  fontFamily: "Arial", fontSize: "13px" }}>
+              <span style={{ margin: 0, fontFamily: "Arial", fontSize: "13px" }}>
                 Republic of the Philippines
               </span>
               <h2
@@ -1629,7 +1639,7 @@ const FacultyMasterList = () => {
                   }}
                 >
                   {groupedList.length > 0 &&
-                  groupedList[0].schedules.length > 0 ? (
+                    groupedList[0].schedules.length > 0 ? (
                     <div>
                       {groupedList[0].schedules[0].day}{" "}
                       {groupedList[0].schedules[0].start} -{" "}

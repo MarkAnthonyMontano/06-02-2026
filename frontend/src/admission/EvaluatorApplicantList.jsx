@@ -442,23 +442,23 @@ const EvaluatorApplicantList = () => {
         </thead>
         <tbody>
           ${applicants
-            .map((a, index) => {
-              const programItem = curriculumOptions.find(
-                (item) =>
-                  item.curriculum_id?.toString() === a.program?.toString(),
-              );
-              const program = programItem
-                ? `(${programItem.program_code}) - ${programItem.program_description} ${programItem.major || ""}`
-                : "N/A";
-              return `
+        .map((a, index) => {
+          const programItem = curriculumOptions.find(
+            (item) =>
+              item.curriculum_id?.toString() === a.program?.toString(),
+          );
+          const program = programItem
+            ? `(${programItem.program_code}) - ${programItem.program_description} ${programItem.major || ""}`
+            : "N/A";
+          return `
             <tr>
               <td style="width:20%; text-align:center;">${a.applicant_number}</td>
               <td style="width:30%; text-align:left;">${a.last_name}, ${a.first_name} ${a.middle_name || ""}</td>
               <td style="width:30%; text-align:center;">${program}</td>
               <td style="width:20%; text-align:center;"></td>
             </tr>`;
-            })
-            .join("")}
+        })
+        .join("")}
           <tr>
             <td colspan="5" style="text-align:right; font-weight:bold;">Total Applicants: ${applicants.length}</td>
           </tr>
@@ -637,23 +637,23 @@ const EvaluatorApplicantList = () => {
             <b>Time: </b>
             {evaluator.start_time
               ? new Date(
-                  `1970-01-01T${evaluator.start_time}`,
-                ).toLocaleTimeString("en-US", {
-                  hour: "numeric",
-                  minute: "2-digit",
-                  hour12: true,
-                })
+                `1970-01-01T${evaluator.start_time}`,
+              ).toLocaleTimeString("en-US", {
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true,
+              })
               : ""}{" "}
             -{" "}
             {evaluator.end_time
               ? new Date(`1970-01-01T${evaluator.end_time}`).toLocaleTimeString(
-                  "en-US",
-                  {
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hour12: true,
-                  },
-                )
+                "en-US",
+                {
+                  hour: "numeric",
+                  minute: "2-digit",
+                  hour12: true,
+                },
+              )
               : ""}
           </span>
         </Box>
@@ -781,7 +781,17 @@ const EvaluatorApplicantList = () => {
               </TableRow>
             </TableHead>
 
-            <TableBody>
+            <TableBody
+              sx={{
+                border: `1px solid ${borderColor}`,
+                "& .MuiTableRow-root:nth-of-type(odd)": {
+                  backgroundColor: "#ffffff",
+                },
+                "& .MuiTableRow-root:nth-of-type(even)": {
+                  backgroundColor: "lightgray",
+                },
+              }}
+            >
               {applicants.map((a, idx) => (
                 <TableRow key={idx}>
                   <TableCell

@@ -580,7 +580,9 @@ const ProgramUnit = () => {
 
                                                         <tbody>
                                                             {courses.map((c, index) => (
-                                                                <tr key={c.program_tagging_id}>
+                                                                <tr key={c.program_tagging_id} style={{
+                                                                    backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                                                                }}>
                                                                     <td style={cellStyle}>{index + 1}</td>
                                                                     <td style={cellStyle}>{c.course_code}</td>
                                                                     <td style={{ ...cellStyle, textAlign: "center" }}>

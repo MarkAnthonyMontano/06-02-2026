@@ -282,7 +282,7 @@ const DepartmentRoom = () => {
         variant="h4"
         sx={{ fontWeight: "bold", color: titleColor, fontSize: "36px", mb: 2 }}
       >
-        DEPARTMENT ROOM
+        DEPARTMENT ROOM PANEL
       </Typography>
 
       <hr style={{ border: "1px solid #ccc", width: "100%" }} />

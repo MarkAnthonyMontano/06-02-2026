@@ -446,14 +446,12 @@ const YearPanel = () => {
         </thead>
         <tbody>
           {filteredYears.length > 0 ? (
-            paginatedYears.map((year) => (
+            paginatedYears.map((year, index) => (
 
               <tr
                 key={year.year_id}
-                style={{
-                  backgroundColor: year.status === 1 ? "#d4edda" : "transparent", // ✅ light green if active
-                  color: year.status === 1 ? "#155724" : "inherit", // dark green text for contrast
-                  fontWeight: year.status === 1 ? "bold" : "normal",
+                 style={{
+                  backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
                 }}
               >
                 <td style={{ border: `1px solid ${borderColor}`, padding: "8px" }}>

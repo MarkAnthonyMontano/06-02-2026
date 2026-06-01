@@ -312,7 +312,17 @@ const StudentTable = ({ data, paymentType, onRemove }) => {
           </TableRow>
         </TableHead>
 
-        <TableBody>
+        <TableBody
+          sx={{
+            border: `1px solid ${borderColor}`,
+            "& .MuiTableRow-root:nth-of-type(odd)": {
+              backgroundColor: "#ffffff",
+            },
+            "& .MuiTableRow-root:nth-of-type(even)": {
+              backgroundColor: "lightgray",
+            },
+          }}
+        >
           {paginatedData.map((row, index) => (
             <TableRow key={row.id || index}>
               <TableCell>{(currentPage - 1) * pageSize + index + 1}</TableCell>

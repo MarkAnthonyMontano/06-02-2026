@@ -1016,7 +1016,18 @@ const MatriculationPaymentModule = () => {
                         </TableRow>
                     </TableHead>
 
-                    <TableBody>
+
+                    <TableBody
+                        sx={{
+                            border: `1px solid ${borderColor}`,
+                            "& .MuiTableRow-root:nth-of-type(odd)": {
+                                backgroundColor: "#ffffff",
+                            },
+                            "& .MuiTableRow-root:nth-of-type(even)": {
+                                backgroundColor: "lightgray",
+                            },
+                        }}
+                    >
                         {paginatedData.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={19} align="center" sx={{ height: "4cm" }}>
@@ -1194,7 +1205,18 @@ const MatriculationPaymentModule = () => {
                                                 <TableCell align="right">Fee Amount</TableCell>
                                             </TableRow>
                                         </TableHead>
-                                        <TableBody>
+
+                                        <TableBody
+                                            sx={{
+                                                border: `1px solid ${borderColor}`,
+                                                "& .MuiTableRow-root:nth-of-type(odd)": {
+                                                    backgroundColor: "#ffffff",
+                                                },
+                                                "& .MuiTableRow-root:nth-of-type(even)": {
+                                                    backgroundColor: "lightgray",
+                                                },
+                                            }}
+                                        >
                                             {(confirmPaymentSummary?.deductions || []).map((item) => (
                                                 <TableRow key={item.key}>
                                                     <TableCell>{item.priority}</TableCell>
@@ -1289,7 +1311,18 @@ const MatriculationPaymentModule = () => {
                                         }}><strong>Created At</strong></TableCell>
                                     </TableRow>
                                 </TableHead>
-                                <TableBody>
+
+                                <TableBody
+                                    sx={{
+                                        border: `1px solid ${borderColor}`,
+                                        "& .MuiTableRow-root:nth-of-type(odd)": {
+                                            backgroundColor: "#ffffff",
+                                        },
+                                        "& .MuiTableRow-root:nth-of-type(even)": {
+                                            backgroundColor: "lightgray",
+                                        },
+                                    }}
+                                >
                                     {transactionData.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={9} align="center">

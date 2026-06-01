@@ -993,15 +993,9 @@ const StudentNumbering = () => {
                   setAuthOpen(false);
                   navigate("/registrar_dashboard");
                 }}
+                color="error"
                 variant="outlined"
-                color="inherit"
-                sx={{
-                  borderRadius: "10px",
-                  textTransform: "none",
-                  px: 3,
-                  borderColor: "#ccc",
-                  color: "#555",
-                }}
+
               >
                 Cancel
               </Button>
@@ -1478,20 +1472,24 @@ const StudentNumbering = () => {
               sx={{
                 p: 1,
                 mb: 0.5,
+                border: '2px solid #800000',
+                cursor: 'pointer',
 
-                border: `1px solid ${borderColor}`,
-                cursor: "pointer",
                 backgroundColor:
                   selectedPerson?.person_id === person.person_id
-                    ? "#800000"
-                    : "white",
+                    ? '#800000'
+                    : index % 2 === 0
+                      ? '#ffffff'
+                      : 'lightgray',
+
                 color:
                   selectedPerson?.person_id === person.person_id
-                    ? "white"
-                    : "#800000",
-                "&:hover": {
-                  backgroundColor: "#800000",
-                  color: "white",
+                    ? 'white'
+                    : '#800000',
+
+                '&:hover': {
+                  backgroundColor: '#800000',
+                  color: 'white',
                 },
               }}
             >

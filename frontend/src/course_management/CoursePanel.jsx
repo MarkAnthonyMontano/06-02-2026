@@ -921,7 +921,9 @@ const CoursePanel = () => {
               });
 
               return (
-                <tr key={c.course_id}>
+                <tr key={c.course_id}  style={{
+                  backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                }}>
                   <td style={styles.tableCell}>{indexOfFirstItem + index + 1}</td>
                   <td style={styles.tableCell}>{c.course_code}</td>
                   <td style={styles.tableCell}>{c.course_description}</td>

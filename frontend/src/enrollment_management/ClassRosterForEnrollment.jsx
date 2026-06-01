@@ -790,7 +790,17 @@ const ClassRoster = () => {
               ))}
             </TableRow>
           </TableHead>
-          <TableBody>
+  <TableBody
+              sx={{
+                border: `1px solid ${borderColor}`,
+                "& .MuiTableRow-root:nth-of-type(odd)": {
+                  backgroundColor: "#ffffff",
+                },
+                "& .MuiTableRow-root:nth-of-type(even)": {
+                  backgroundColor: "lightgray",
+                },
+              }}
+            >
             {paginatedStudents.map((s, i) => (
               <TableRow key={`${s.student_number}-${i}`}>
                 <TableCell sx={{ textAlign: "center", border: `1px solid ${borderColor}` }}>

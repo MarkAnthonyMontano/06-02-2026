@@ -353,9 +353,11 @@ const YearLevelPanel = () => {
               {showActionColumn && <th style={styles.tableCell}>Actions</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody >
             {yearLevelList.map((level, index) => (
-              <tr key={index}>
+              <tr key={index}   style={{
+                  backgroundColor: index % 2 === 0 ? "#ffffff" : "lightgray",
+                }}>
                 <td style={styles.tableCell}>{level.year_level_id}</td>
                 <td style={styles.tableCell}>{level.year_level_description}</td>
                 <td style={styles.tableCell}>{level.level_type}</td>
