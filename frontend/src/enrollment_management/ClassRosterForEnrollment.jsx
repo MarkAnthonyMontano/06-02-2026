@@ -107,7 +107,7 @@ const ClassRoster = () => {
   // ─── Access control ───────────────────────────────────────────────────────────
   const [hasAccess, setHasAccess] = useState(null);
   const [loading,   setLoading]   = useState(false);
-  const pageId = 15;
+  const pageId = 152;
 
   const navigate  = useNavigate();
   const location  = useLocation();

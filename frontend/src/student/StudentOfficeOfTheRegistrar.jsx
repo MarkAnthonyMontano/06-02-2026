@@ -153,6 +153,20 @@ const StudentOfficeOfTheRegistrar = () => {
   });
 
   const [campusAddress, setCampusAddress] = useState("");
+  const [activeSchoolYear, setActiveSchoolYear] = useState(null);
+
+  useEffect(() => {
+    const fetchActiveSchoolYear = async () => {
+      try {
+        const res = await axios.get(`${API_BASE_URL}/active_school_year`);
+        setActiveSchoolYear(res.data?.[0] || null);
+      } catch (error) {
+        console.error("Failed to fetch active school year:", error);
+      }
+    };
+
+    fetchActiveSchoolYear();
+  }, []);
 
   useEffect(() => {
     if (!settings) return;
@@ -174,6 +188,13 @@ const StudentOfficeOfTheRegistrar = () => {
 
     setCampusAddress(settings.address || "");
   }, [settings, branches, person?.campus]);
+
+  const activeCurrentYear = activeSchoolYear?.current_year || "";
+  const activeNextYear =
+    activeSchoolYear?.next_year ||
+    (activeCurrentYear ? Number(activeCurrentYear) + 1 : "");
+  const activeSemesterId = Number(activeSchoolYear?.semester_id);
+  const activeSemesterLabel = `(${activeSemesterId === 1 ? "/" : " "}) 1st (${activeSemesterId === 2 ? "/" : " "}) 2nd`;
 
   const fetchPersonData = async (id) => {
     try {
@@ -635,9 +656,9 @@ const StudentOfficeOfTheRegistrar = () => {
                       width: "100%",
                     }}
                   >
-                    <span>SY 2022</span>
-                    <span>SY 204-</span>
-                    <span>( ) 1st ( ) 2nd</span>
+                    <span>SY {activeCurrentYear}</span>
+                    <span>SY {activeNextYear}</span>
+                    <span>{activeSemesterLabel}</span>
                     <span>O.R. No.</span>
                   </div>
                 </td>

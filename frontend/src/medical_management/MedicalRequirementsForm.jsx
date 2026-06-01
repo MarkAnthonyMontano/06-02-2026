@@ -37,6 +37,29 @@ import LoadingOverlay from "../components/LoadingOverlay";
 import HealthAndSafetyIcon from "@mui/icons-material/HealthAndSafety";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 
+const getBmiInterpretation = (bmiValue) => {
+  const bmi = Number(bmiValue);
+  if (!Number.isFinite(bmi) || bmi <= 0) return "";
+  if (bmi < 18.5) return "Underweight";
+  if (bmi < 25) return "Normal";
+  if (bmi < 30) return "Overweight";
+  if (bmi < 35) return "Obese Class I";
+  if (bmi < 40) return "Obese Class II";
+  return "Obese Class III";
+};
+
+const calculateBmi = (heightValue, weightValue) => {
+  const height = Number(heightValue);
+  const weight = Number(weightValue);
+
+  if (!Number.isFinite(height) || !Number.isFinite(weight) || height <= 0 || weight <= 0) {
+    return "";
+  }
+
+  const heightInMeters = height > 3 ? height / 100 : height;
+  return (weight / (heightInMeters * heightInMeters)).toFixed(2);
+};
+
 const MedicalRequirements = () => {
 
   const settings = useContext(SettingsContext);
@@ -441,7 +464,12 @@ const MedicalRequirements = () => {
     try {
       const res = await axios.get(`${API_BASE_URL}/api/medical-requirements/${number}`);
       if (res.data) {
-        setForm(res.data);
+        const bmi = res.data.bmi || calculateBmi(res.data.height, res.data.weight);
+        setForm({
+          ...res.data,
+          bmi,
+          interpretation: getBmiInterpretation(bmi),
+        });
         console.log("✅ Medical data loaded:", res.data);
       }
     } catch (err) {
@@ -457,7 +485,27 @@ const MedicalRequirements = () => {
   // 📝 Handle form changes
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [name]: value };
+
+      if (name === "height" || name === "weight") {
+        const bmi = calculateBmi(next.height, next.weight);
+        return {
+          ...next,
+          bmi,
+          interpretation: getBmiInterpretation(bmi),
+        };
+      }
+
+      if (name === "bmi") {
+        return {
+          ...next,
+          interpretation: getBmiInterpretation(value),
+        };
+      }
+
+      return next;
+    });
   };
 
   const [snack, setSnack] = useState({
@@ -934,6 +982,7 @@ const MedicalRequirements = () => {
                 onChange={handleChange}
                 size="small"
                 fullWidth
+                inputProps={{ inputMode: "decimal" }}
               />
             </div>
 
@@ -942,9 +991,9 @@ const MedicalRequirements = () => {
               <TextField
                 name="interpretation"
                 value={form.interpretation || ""}
-                onChange={handleChange}
                 size="small"
                 fullWidth
+                InputProps={{ readOnly: true }}
               />
             </div>
 

@@ -635,6 +635,12 @@ const Register = () => {
     }
     setIsSubmitting(true);
     try {
+      await axios.post(`${API_BASE_URL}/auth/check-registration-duplicate`, {
+        email: usersData.email,
+        firstName,
+        lastName,
+        birthday,
+      });
       await axios.post(`${API_BASE_URL}/auth/request-otp`, { email: usersData.email, audit_log_db: "db" });
       setTempEmail(usersData.email);
       setOtp(["", "", "", "", "", ""]);

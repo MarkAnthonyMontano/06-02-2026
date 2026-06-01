@@ -156,6 +156,11 @@ const DepartmentSection = () => {
     return `${startYear} - ${startYear + 1}`;
   };
 
+  const uniqueCurriculumList = curriculumList.filter((curriculum, index, list) => {
+    const key = String(curriculum.curriculum_id);
+    return index === list.findIndex((item) => String(item.curriculum_id) === key);
+  });
+
   // Group department sections by curriculum_id
   const groupedSections = departmentSections.reduce((acc, ds) => {
     const key = ds.curriculum_id;
@@ -166,7 +171,7 @@ const DepartmentSection = () => {
 
   // Filter grouped sections by search query
   const filteredGrouped = Object.entries(groupedSections).reduce((acc, [currId, sections]) => {
-    const curriculum = curriculumList.find(c => String(c.curriculum_id) === String(currId));
+    const curriculum = uniqueCurriculumList.find(c => String(c.curriculum_id) === String(currId));
     if (!curriculum) return acc;
 
     const programLabel = `${formatSchoolYear(curriculum.year_description)} ${curriculum.program_code} ${curriculum.program_description} ${curriculum.major || ""}`.toLowerCase();
@@ -368,7 +373,7 @@ const DepartmentSection = () => {
         }}
       >
         {Object.entries(filteredGrouped).map(([currId, sections]) => {
-          const curriculum = curriculumList.find(c => String(c.curriculum_id) === String(currId));
+          const curriculum = uniqueCurriculumList.find(c => String(c.curriculum_id) === String(currId));
           if (!curriculum) return null;
 
           return (
@@ -528,12 +533,12 @@ const DepartmentSection = () => {
         <DialogContent sx={{ p: 3 }}>
           <Typography fontWeight="bold" mb={1} mt={2}>Curriculum</Typography>
           <Autocomplete
-            options={curriculumList}
+            options={uniqueCurriculumList}
             fullWidth
             getOptionLabel={(option) =>
               `${formatSchoolYear(option.year_description)}: (${option.program_code}) ${option.program_description} ${option.major || ""}`
             }
-            value={curriculumList.find(c => c.curriculum_id === dprtmntSection.curriculum_id) || null}
+            value={uniqueCurriculumList.find(c => String(c.curriculum_id) === String(dprtmntSection.curriculum_id)) || null}
             onChange={(e, newValue) => {
               setDprtmntSection(prev => ({ ...prev, curriculum_id: newValue ? newValue.curriculum_id : "" }));
             }}

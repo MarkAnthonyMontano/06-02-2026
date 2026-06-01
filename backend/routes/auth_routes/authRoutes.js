@@ -88,6 +88,97 @@ const insertRegistrationAuditLog = ({
     }),
   });
 
+const normalizePersonName = (value) => String(value || "").trim().toUpperCase();
+
+const checkEnrollmentPersonDuplicate = async ({
+  email,
+  firstName,
+  lastName,
+  birthday,
+}) => {
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  const normalizedFirstName = normalizePersonName(firstName);
+  const normalizedLastName = normalizePersonName(lastName);
+  const normalizedBirthday = String(birthday || "").trim();
+
+  if (normalizedEmail) {
+    const [emailRows] = await db3.query(
+      `SELECT person_id
+       FROM person_table
+       WHERE LOWER(TRIM(emailAddress)) = ?
+       LIMIT 1`,
+      [normalizedEmail],
+    );
+
+    if (emailRows.length > 0) {
+      return {
+        duplicate: true,
+        reason: "email",
+        message:
+          "This email already exists in the enrollment records. Duplicate registration is not allowed.",
+      };
+    }
+  }
+
+  if (normalizedFirstName && normalizedLastName && normalizedBirthday) {
+    const [personRows] = await db3.query(
+      `SELECT person_id
+       FROM person_table
+       WHERE UPPER(TRIM(first_name)) = ?
+         AND UPPER(TRIM(last_name)) = ?
+         AND birthOfDate = ?
+       LIMIT 1`,
+      [normalizedFirstName, normalizedLastName, normalizedBirthday],
+    );
+
+    if (personRows.length > 0) {
+      return {
+        duplicate: true,
+        reason: "name_birthday",
+        message:
+          "An applicant/student with the same first name, last name, and birthday already exists in the enrollment records. Duplicate registration is not allowed.",
+      };
+    }
+  }
+
+  return { duplicate: false };
+};
+
+router.post("/check-registration-duplicate", async (req, res) => {
+  try {
+    const { email, firstName, lastName, birthday } = req.body;
+    const duplicateCheck = await checkEnrollmentPersonDuplicate({
+      email,
+      firstName,
+      lastName,
+      birthday,
+    });
+
+    if (duplicateCheck.duplicate) {
+      await insertRegistrationAuditLog({
+        actorId: email || "unknown",
+        outcome: "FAILED",
+        event: "failed duplicate registration check",
+        reason: duplicateCheck.message,
+      });
+      return res.status(400).json({
+        success: false,
+        duplicate: true,
+        reason: duplicateCheck.reason,
+        message: duplicateCheck.message,
+      });
+    }
+
+    return res.json({ success: true, duplicate: false });
+  } catch (error) {
+    console.error("Registration duplicate check failed:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to validate duplicate registration",
+    });
+  }
+});
+
 // POST REGISTER (APPLICANT ONLY)
 router.post("/register", async (req, res) => {
   const {
@@ -120,6 +211,26 @@ router.post("/register", async (req, res) => {
     return res.status(400).json({
       success: false,
       message: "Email is already registered",
+    });
+  }
+
+  const duplicateEnrollmentPerson = await checkEnrollmentPersonDuplicate({
+    email: normalizedEmail,
+    firstName,
+    lastName,
+    birthday,
+  });
+
+  if (duplicateEnrollmentPerson.duplicate) {
+    await insertRegistrationAuditLog({
+      actorId: normalizedEmail || "unknown",
+      outcome: "FAILED",
+      event: "failed to register",
+      reason: duplicateEnrollmentPerson.message,
+    });
+    return res.status(400).json({
+      success: false,
+      message: duplicateEnrollmentPerson.message,
     });
   }
 

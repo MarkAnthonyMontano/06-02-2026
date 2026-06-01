@@ -100,6 +100,7 @@ export default function DepartmentCurriculumPanel() {
   const [curriculums, setCurriculums] = useState([]);
   const [selectedDept, setSelectedDept] = useState("");
   const [selectedCurr, setSelectedCurr] = useState("");
+  const [curriculumOpen, setCurriculumOpen] = useState(false);
   const [mappings, setMappings] = useState([]);
   const [adding, setAdding] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState({ open: false, id: null });
@@ -117,6 +118,7 @@ export default function DepartmentCurriculumPanel() {
   const [canEdit, setCanEdit] = useState(false);
   const [canDelete, setCanDelete] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [mappingsLoading, setMappingsLoading] = useState(false);
   const [snack, setSnack] = useState({
     open: false,
     message: "",
@@ -241,6 +243,8 @@ export default function DepartmentCurriculumPanel() {
   }, []);
 
   useEffect(() => {
+    setSelectedCurr("");
+    setCurriculumOpen(false);
     if (selectedDept) fetchMappings(selectedDept);
     else setMappings([]);
   }, [selectedDept]);
@@ -285,7 +289,7 @@ export default function DepartmentCurriculumPanel() {
   }
 
   async function fetchMappings(dprtmnt_id) {
-    setLoading(true);
+    setMappingsLoading(true);
     try {
       const { data } = await axios.get(`${API_BASE_URL}/dprtmnt_curriculum/${dprtmnt_id}`);
       setMappings(data || []);
@@ -293,7 +297,7 @@ export default function DepartmentCurriculumPanel() {
       console.error("Failed to fetch mappings", err);
       setMappings([]);
     } finally {
-      setLoading(false);
+      setMappingsLoading(false);
     }
   }
 
@@ -379,6 +383,19 @@ export default function DepartmentCurriculumPanel() {
 
   const showCreateActions = canCreate;
   const showActionColumn = canEdit || canDelete;
+  const hasSelectedDept =
+    selectedDept !== "" && selectedDept !== null && selectedDept !== undefined;
+  const mappedCurriculumIds = new Set(
+    mappings.map((mapping) => String(mapping.curriculum_id))
+  );
+  const filteredCurriculums = curriculums.filter(
+    (curriculum, index, list) =>
+      index ===
+      list.findIndex(
+        (item) => String(item.curriculum_id) === String(curriculum.curriculum_id)
+      ) &&
+      !mappedCurriculumIds.has(String(curriculum.curriculum_id))
+  );
 
   return (
     <Box sx={{ height: "calc(100vh - 150px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent", mt: 1, padding: 2 }}>
@@ -465,24 +482,37 @@ export default function DepartmentCurriculumPanel() {
           <Grid item>
             <Autocomplete
               sx={{ minWidth: 500 }}
-              options={curriculums}
+              options={hasSelectedDept ? filteredCurriculums : []}
+              disabled={!hasSelectedDept}
+              open={hasSelectedDept && curriculumOpen}
+              onOpen={() => {
+                if (hasSelectedDept) setCurriculumOpen(true);
+              }}
+              onClose={() => setCurriculumOpen(false)}
+              noOptionsText={
+                hasSelectedDept
+                  ? "No available curriculum for this department"
+                  : "Select a department first"
+              }
               getOptionLabel={(c) =>
                 `${formatSchoolYear(c.year_description)}: (${c.program_code}) ${c.program_description}${c.major ? ` (${c.major})` : ""
                 } (${getBranchLabel(c.components)})`
               }
               value={
-                curriculums.find(
-                  (c) => c.curriculum_id === selectedCurr
+                filteredCurriculums.find(
+                  (c) => String(c.curriculum_id) === String(selectedCurr)
                 ) || null
               }
               onChange={(event, newValue) => {
+                if (!hasSelectedDept) return;
                 setSelectedCurr(newValue ? newValue.curriculum_id : "");
               }}
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Search Curriculum"
+                  label={hasSelectedDept ? "Search Curriculum" : "Select department first"}
                   size="small"
+                  disabled={!hasSelectedDept}
                 />
               )}
             />
@@ -494,7 +524,7 @@ export default function DepartmentCurriculumPanel() {
                 variant="contained"
                 startIcon={<AddIcon />}
                 onClick={handleAddMapping}
-                disabled={!selectedDept || !selectedCurr || adding}
+                disabled={!hasSelectedDept || !selectedCurr || adding}
               >
                 {adding ? <CircularProgress size={18} /> : "Add"}
               </Button>
@@ -505,7 +535,7 @@ export default function DepartmentCurriculumPanel() {
 
 
       <Box>
-        {loading ? (
+        {mappingsLoading ? (
           <CircularProgress />
         ) : (
           <>

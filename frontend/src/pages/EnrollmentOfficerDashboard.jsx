@@ -260,6 +260,25 @@ const EnrollingOfficerDashboard = ({ profileImage, setProfileImage }) => {
     }
   }, []);
 
+  useEffect(() => {
+    const handleProfileImageUpdated = (event) => {
+      if (event.detail?.role !== "registrar") return;
+      if (event.detail.profileImage) {
+        setProfileImage(event.detail.profileImage);
+      }
+      if (event.detail.profileFile) {
+        setPersonData((prev) =>
+          prev ? { ...prev, profile_image: event.detail.profileFile } : prev,
+        );
+      }
+    };
+
+    window.addEventListener("profile-image-updated", handleProfileImageUpdated);
+    return () => {
+      window.removeEventListener("profile-image-updated", handleProfileImageUpdated);
+    };
+  }, [setProfileImage]);
+
   // ── Holidays ────────────────────────────────────────────────────
   useEffect(() => {
     axios
@@ -433,7 +452,7 @@ const EnrollingOfficerDashboard = ({ profileImage, setProfileImage }) => {
       );
       setPersonData(refreshed.data);
       setProfileImage(
-        `${API_BASE_URL}/uploads/${refreshed.data.profile_image}?t=${Date.now()}`,
+        `${API_BASE_URL}/uploads/Admin1by1/${refreshed.data.profile_image}?t=${Date.now()}`,
       );
     } catch (err) {
       console.error("Upload failed:", err);
@@ -558,7 +577,9 @@ const EnrollingOfficerDashboard = ({ profileImage, setProfileImage }) => {
                       <Avatar
                         src={
                           profileImage ||
-                          `${API_BASE_URL}/uploads/${personData?.profile_image}`
+                          (personData?.profile_image
+                            ? `${API_BASE_URL}/uploads/Admin1by1/${personData.profile_image}`
+                            : undefined)
                         }
                         alt={personData?.fname}
                         sx={{

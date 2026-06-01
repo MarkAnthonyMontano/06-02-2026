@@ -56,6 +56,7 @@ router.get("/get_applicant_data", async (req, res) => {
             pt.first_name, 
             pt.last_name, 
             pt.middle_name, 
+            ct.curriculum_id,
             pgt.program_id, 
             pgt.program_description, 
             pgt.program_code, 
@@ -88,7 +89,7 @@ router.get("/get_applicant_data", async (req, res) => {
 router.get("/get_student_data_unifast", async (req, res) => {
   try {
     const [rows] = await db3.query(`
-        SELECT u.*, st.*, pgt.*, sy.year_id, pt.campus AS campus_id FROM student_status_table sst
+        SELECT u.*, st.*, pgt.*, ct.curriculum_id, sy.year_id, pt.campus AS campus_id FROM student_status_table sst
             INNER JOIN unifast u ON sst.student_number = u.student_number
             INNER JOIN active_school_year_table sy ON u.active_school_year_id = sy.id
             INNER JOIN semester_table st ON sy.semester_id = st.semester_id
@@ -109,7 +110,7 @@ router.get("/get_student_data_unifast", async (req, res) => {
 router.get("/get_student_data_matriculation", async (req, res) => {
   try {
     const [rows] = await db3.query(`
-        SELECT m.*, st.*, pgt.*, sy.year_id, pt.campus AS campus_id FROM student_status_table sst
+        SELECT m.*, st.*, pgt.*, ct.curriculum_id, sy.year_id, pt.campus AS campus_id FROM student_status_table sst
             INNER JOIN matriculation m ON sst.student_number = m.student_number
             INNER JOIN active_school_year_table sy ON m.active_school_year_id = sy.id
             INNER JOIN semester_table st ON sy.semester_id = st.semester_id

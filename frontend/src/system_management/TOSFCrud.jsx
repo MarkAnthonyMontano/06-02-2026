@@ -668,6 +668,8 @@ const TOSF = () => {
 
   const showCreateActions = canCreate;
   const showActionColumn = canEdit || canDelete;
+  const showTosfForm = canCreate || (canEdit && Boolean(editingId));
+  const showScholarshipForm = canCreate || (canEdit && Boolean(editingScholarshipId));
 
 
   return (
@@ -712,6 +714,7 @@ const TOSF = () => {
       </TableContainer>
 
       {/* FORM CONTAINER */}
+      {showTosfForm && (
       <Paper sx={{ padding: 2, mb: 3, border: `1px solid ${borderColor}` }}>
         <form onSubmit={handleSubmit}>
           <Box
@@ -785,6 +788,7 @@ const TOSF = () => {
           </Box>
         </form>
       </Paper>
+      )}
 
       {/* TABLE SECTION */}
       <TableContainer component={Paper} sx={{ border: `1px solid ${borderColor}` }}>
@@ -977,6 +981,7 @@ const TOSF = () => {
           </Table>
         </TableContainer>
 
+        {showScholarshipForm && (
         <Paper sx={{ padding: 2, mb: 3, border: `1px solid ${borderColor}` }}>
           <form onSubmit={handleScholarshipSubmit}>
             <Grid container spacing={2}>
@@ -1041,6 +1046,7 @@ const TOSF = () => {
             </Box>
           </form>
         </Paper>
+        )}
 
         <TableContainer component={Paper} sx={{ border: `1px solid ${borderColor}` }}>
           <Table>

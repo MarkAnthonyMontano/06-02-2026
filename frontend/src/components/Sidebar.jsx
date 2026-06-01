@@ -606,7 +606,18 @@ const SideBar = ({
         : await axios.get(`${API_BASE_URL}/api/person_data/${pid}/${r}`);
       const updatedData = r === "faculty" ? upd.data[0] : upd.data;
       setPersonData(updatedData);
-      setProfileImage(`${API_BASE_URL}/uploads/${uploadDir}/${updatedData.profile_image}?t=${Date.now()}`);
+      const updatedProfileImage = `${API_BASE_URL}/uploads/${uploadDir}/${updatedData.profile_image}?t=${Date.now()}`;
+      setProfileImage(updatedProfileImage);
+      window.dispatchEvent(
+        new CustomEvent("profile-image-updated", {
+          detail: {
+            profileImage: updatedProfileImage,
+            profileFile: updatedData.profile_image,
+            role: r,
+            uploadDir,
+          },
+        }),
+      );
     } catch (error) {
       console.error("Profile upload failed:", error);
     } finally {

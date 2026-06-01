@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import { SettingsContext } from "../App";
 import {
     Box,
@@ -49,7 +49,7 @@ const PaymentExportingModule = () => {
     const [exportProgress, setExportProgress] = useState(0);
     const [exportConfirmOpen, setExportConfirmOpen] = useState(false);
 
-    const [campusFilter, setCampusFilter] = useState(1);
+    const [campusFilter, setCampusFilter] = useState("");
     const [personTypeFilter, setPersonTypeFilter] = useState(1);
     const [paymentType, setPaymentType] = useState(0);
 
@@ -60,24 +60,12 @@ const PaymentExportingModule = () => {
     const settings = useContext(SettingsContext);
 
     const [titleColor, setTitleColor] = useState("#000000");
-    const [subtitleColor, setSubtitleColor] = useState("#555555");
     const [borderColor, setBorderColor] = useState("#000000");
     const [mainButtonColor, setMainButtonColor] = useState("#1976d2");
-    const [subButtonColor, setSubButtonColor] = useState("#ffffff");   // ✅ NEW
-    const [stepperColor, setStepperColor] = useState("#000000");       // ✅ NEW
 
-    const [fetchedLogo, setFetchedLogo] = useState(null);
-    const [companyName, setCompanyName] = useState("");
-    const [shortTerm, setShortTerm] = useState("");
-    const [campusAddress, setCampusAddress] = useState("");
-    const [branches, setBranches] = useState([
-        { id: 1, branch: "Manila" },
-        { id: 2, branch: "Cavite" },
-    ]);
+    const [branches, setBranches] = useState([]);
 
     // 🔹 Authentication and access states
-    const [userID, setUserID] = useState("");
-    const [user, setUser] = useState("");
     const [userRole, setUserRole] = useState("");
     const [employeeID, setEmployeeID] = useState("");
     const [hasAccess, setHasAccess] = useState(null);
@@ -100,44 +88,33 @@ const PaymentExportingModule = () => {
 
         // 🎨 Colors
         if (settings.title_color) setTitleColor(settings.title_color);
-        if (settings.subtitle_color) setSubtitleColor(settings.subtitle_color);
         if (settings.border_color) setBorderColor(settings.border_color);
         if (settings.main_button_color) setMainButtonColor(settings.main_button_color);
-        if (settings.sub_button_color) setSubButtonColor(settings.sub_button_color);   // ✅ NEW
-        if (settings.stepper_color) setStepperColor(settings.stepper_color);           // ✅ NEW
-
-        // 🏫 Logo
-        if (settings.logo_url) {
-            setFetchedLogo(`${API_BASE_URL}${settings.logo_url}`);
-        } else {
-            setFetchedLogo(EaristLogo);
-        }
-
-        // 🏷️ School Information
-        if (settings.company_name) setCompanyName(settings.company_name);
-        if (settings.short_term) setShortTerm(settings.short_term);
-        if (settings.campus_address) setCampusAddress(settings.campus_address);
 
         if (settings?.branches) {
             try {
-                const parsedBranches =
+                const parsed =
                     typeof settings.branches === "string"
                         ? JSON.parse(settings.branches)
                         : settings.branches;
-                const safeBranches = Array.isArray(parsedBranches) ? parsedBranches : [];
-
-                if (!safeBranches.length) return;
+                const safeBranches = Array.isArray(parsed) ? parsed : [];
 
                 setBranches(safeBranches);
                 setCampusFilter((currentBranch) => {
+                    if (!currentBranch) return "";
                     const branchExists = safeBranches.some(
                         (branch) => String(branch.id) === String(currentBranch)
                     );
-                    return branchExists ? currentBranch : safeBranches[0].id;
+                    return branchExists ? currentBranch : "";
                 });
             } catch (err) {
                 console.error("Failed to parse branches:", err);
+                setBranches([]);
+                setCampusFilter("");
             }
+        } else {
+            setBranches([]);
+            setCampusFilter("");
         }
 
     }, [settings]);
@@ -150,9 +127,7 @@ const PaymentExportingModule = () => {
         const storedEmployeeID = localStorage.getItem("employee_id");
 
         if (storedUser && storedRole && storedID) {
-            setUser(storedUser);
             setUserRole(storedRole);
-            setUserID(storedID);
             setEmployeeID(storedEmployeeID);
 
             if (storedRole === "registrar") {
@@ -199,7 +174,7 @@ const PaymentExportingModule = () => {
 
     useEffect(() => {
         if (programs.length > 0 && !selectedProgram) {
-            setSelectedProgram(programs[0].program_id);
+            setSelectedProgram(programs[0].curriculum_id);
         }
     }, [programs, selectedProgram]);
 
@@ -242,11 +217,13 @@ const PaymentExportingModule = () => {
 
         let filtered = [...rawData];
 
-        filtered = filtered.filter(d => d.campus_id == campusFilter);
+        if (campusFilter !== "") {
+            filtered = filtered.filter(d => String(d.campus_id) === String(campusFilter));
+        }
         filtered = filtered.filter(d => d.year_id == yearId);
         filtered = filtered.filter(d => d.semester_id == semesterId);
         if (selectedProgram) {
-            filtered = filtered.filter(d => d.program_id == selectedProgram);
+            filtered = filtered.filter(d => String(d.curriculum_id) === String(selectedProgram));
         }
         if (studentSearch.trim()) {
             const q = studentSearch.trim().toLowerCase();
@@ -293,9 +270,15 @@ const PaymentExportingModule = () => {
             setPrograms(res.data);
         } catch (err) {
             console.error("❌ Department fetch error:", err);
-            setErrorMessage("Failed to load department list");
         }
     }
+
+    const getBranchLabel = (branchId) => {
+        const branch = branches.find(
+            (item) => Number(item.id) === Number(branchId),
+        );
+        return branch?.branch || "—";
+    };
 
     const fetchActiveSchoolYear = async () => {
         try {
@@ -532,8 +515,8 @@ const PaymentExportingModule = () => {
                                 onChange={(e) => setCampusFilter(e.target.value)}
                                 displayEmpty
                             >
-                                <MenuItem value="" disabled>
-                                    Select Branch
+                                <MenuItem value="">
+                                    <em>Choose Campus</em>
                                 </MenuItem>
                                 {branches.map((branch) => (
                                     <MenuItem key={branch.id} value={branch.id}>
@@ -629,7 +612,7 @@ const PaymentExportingModule = () => {
                                 <MenuItem value="">Select Program</MenuItem>
                                 {programs.map((p) => (
                                     <MenuItem key={p.curriculum_id} value={p.curriculum_id}>
-                                        ({p.program_code}-{p.year_description}) {p.program_description} {p.program_major}
+                                        ({p.program_code}-{p.year_description}) {p.program_description} {p.major} ({getBranchLabel(p.components)})
                                     </MenuItem>
                                 ))}
                             </Select>
