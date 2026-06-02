@@ -85,6 +85,9 @@ const ApplicantForgotPassword = () => {
 
   const handleReset = () => {
     if (resetSent || cooldown > 0) return;
+
+    localStorage.setItem("force_password_change", "true");
+
     if (!email) {
       setSnack({ open: true, message: "Please enter your email.", severity: "warning" });
       return;

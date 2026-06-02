@@ -179,6 +179,10 @@ const FacultyResetPassword = () => {
         },
       );
 
+      // ✅ Only runs on success — unlocks the sidebar immediately
+      localStorage.removeItem("force_password_change");
+      window.dispatchEvent(new Event("password_changed"));
+
       setSnack({
         open: true,
         message: response.data.message,

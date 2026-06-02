@@ -79,6 +79,30 @@ const formatStudentCountLabel = (count, yearLevelLabel) => {
   return `${safeCount} ${yearPhrase}student`;
 };
 
+const currentStudentStatusJoin = `
+  LEFT JOIN (
+    SELECT
+      current_status.student_number,
+      current_status.active_curriculum,
+      current_status.active_school_year_id,
+      current_status.year_level_id
+    FROM student_status_table AS current_status
+    INNER JOIN (
+      SELECT
+        student_number,
+        active_curriculum,
+        active_school_year_id,
+        MAX(id) AS latest_status_id
+      FROM student_status_table
+      GROUP BY student_number, active_curriculum, active_school_year_id
+    ) AS latest_status
+      ON latest_status.latest_status_id = current_status.id
+  ) AS sst
+    ON sst.student_number = es.student_number
+   AND sst.active_curriculum = es.curriculum_id
+   AND sst.active_school_year_id = es.active_school_year_id
+`;
+
 // ── GET: All students under curriculum not yet tagged ────────────────────────
 router.get('/get_student_per_curriculum', async (req, res) => {
   const { curriculum_id, active_school_year_id, year_level_id } = req.query;
@@ -93,23 +117,30 @@ router.get('/get_student_per_curriculum', async (req, res) => {
       SELECT 
         es.student_number, p.first_name, p.last_name,
         pgt.program_code, pgt.program_id, pgt.program_description,
-        s.student_number,
+        es.department_section_id,
         sst.year_level_id,
-        ylt.year_level_description
-      FROM enrolled_subject es
+        ylt.year_level_description,
+        st.description AS section_description
+      FROM (
+        SELECT
+          student_number,
+          curriculum_id,
+          active_school_year_id,
+          MAX(NULLIF(department_section_id, 0)) AS department_section_id
+        FROM enrolled_subject
+        WHERE curriculum_id = ? AND active_school_year_id = ?
+        GROUP BY student_number, curriculum_id, active_school_year_id
+      ) AS es
       JOIN student_numbering_table s ON es.student_number = s.student_number
       JOIN person_table p ON s.person_id = p.person_id
       JOIN curriculum_table ct ON es.curriculum_id = ct.curriculum_id
       JOIN program_table pgt ON ct.program_id = pgt.program_id
-      LEFT JOIN student_status_table sst
-        ON sst.student_number = es.student_number
-       AND sst.active_curriculum = es.curriculum_id
-       AND sst.active_school_year_id = es.active_school_year_id
+      ${currentStudentStatusJoin}
       LEFT JOIN year_level_table ylt ON sst.year_level_id = ylt.year_level_id
-      WHERE es.curriculum_id = ? AND es.active_school_year_id = ?
-        AND (es.department_section_id IS NULL OR es.department_section_id = 0)
+      LEFT JOIN dprtmnt_section_table dst ON dst.id = es.department_section_id
+      LEFT JOIN section_table st ON dst.section_id = st.id
+      WHERE 1 = 1
       ${yearLevelClause}
-      GROUP BY es.student_number
       `,
       params
     );
@@ -145,27 +176,30 @@ router.get('/get_student_already_tagged', async (req, res) => {
         es.department_section_id,
         p.first_name, p.last_name,
         pgt.program_code, pgt.program_id, pgt.program_description,
-        s.student_number,
         sst.year_level_id,
         ylt.year_level_description,
         st.description AS section_description
-      FROM enrolled_subject es
+      FROM (
+        SELECT
+          student_number,
+          curriculum_id,
+          active_school_year_id,
+          MAX(NULLIF(department_section_id, 0)) AS department_section_id
+        FROM enrolled_subject
+        WHERE curriculum_id = ? AND active_school_year_id = ?
+        GROUP BY student_number, curriculum_id, active_school_year_id
+      ) AS es
       JOIN student_numbering_table s ON es.student_number = s.student_number
       JOIN person_table p ON s.person_id = p.person_id
       JOIN curriculum_table ct ON es.curriculum_id = ct.curriculum_id
       JOIN program_table pgt ON ct.program_id = pgt.program_id
-      LEFT JOIN student_status_table sst
-        ON sst.student_number = es.student_number
-       AND sst.active_curriculum = es.curriculum_id
-       AND sst.active_school_year_id = es.active_school_year_id
+      ${currentStudentStatusJoin}
       LEFT JOIN year_level_table ylt ON sst.year_level_id = ylt.year_level_id
       LEFT JOIN dprtmnt_section_table dst ON dst.id = es.department_section_id
       LEFT JOIN section_table st ON dst.section_id = st.id
-      WHERE es.curriculum_id = ? AND es.active_school_year_id = ?
-        AND (es.department_section_id IS NOT NULL AND es.department_section_id != 0)
+      WHERE es.department_section_id IS NOT NULL
       ${sectionClause}
       ${yearLevelClause}
-      GROUP BY es.student_number
       `,
       params
     );
@@ -206,10 +240,7 @@ router.put('/enrolled_student_in_section', async (req, res) => {
       `
       SELECT COUNT(DISTINCT es.student_number) AS student_count
       FROM enrolled_subject es
-      LEFT JOIN student_status_table sst
-        ON sst.student_number = es.student_number
-       AND sst.active_curriculum = es.curriculum_id
-       AND sst.active_school_year_id = es.active_school_year_id
+      ${currentStudentStatusJoin}
       WHERE es.curriculum_id = ? AND es.active_school_year_id = ?
         AND (es.department_section_id IS NULL OR es.department_section_id = 0)
       ${yearLevelClause}
@@ -223,10 +254,7 @@ router.put('/enrolled_student_in_section', async (req, res) => {
     const [result] = await db3.query(
       `
       UPDATE enrolled_subject es
-      LEFT JOIN student_status_table sst
-        ON sst.student_number = es.student_number
-       AND sst.active_curriculum = es.curriculum_id
-       AND sst.active_school_year_id = es.active_school_year_id
+      ${currentStudentStatusJoin}
       SET es.department_section_id = ?
       WHERE es.curriculum_id = ? AND es.active_school_year_id = ?
         AND (es.department_section_id IS NULL OR es.department_section_id = 0)
@@ -296,6 +324,7 @@ router.put('/enrolled_student_in_section/:student_number', async (req, res) => {
       WHERE sst.student_number = ?
         AND sst.active_curriculum = ?
         AND sst.active_school_year_id = ?
+      ORDER BY sst.id DESC
       LIMIT 1
       `,
       [student_number, curriculum_id, active_school_year_id]
@@ -331,10 +360,7 @@ router.put('/unenrolled_student_in_section', async (req, res) => {
       `
       SELECT COUNT(DISTINCT es.student_number) AS student_count
       FROM enrolled_subject es
-      LEFT JOIN student_status_table sst
-        ON sst.student_number = es.student_number
-       AND sst.active_curriculum = es.curriculum_id
-       AND sst.active_school_year_id = es.active_school_year_id
+      ${currentStudentStatusJoin}
       WHERE es.curriculum_id = ? AND es.active_school_year_id = ? AND es.department_section_id = ?
       ${yearLevelClause}
       `,
@@ -344,10 +370,7 @@ router.put('/unenrolled_student_in_section', async (req, res) => {
     const [result] = await db3.query(
       `
       UPDATE enrolled_subject es
-      LEFT JOIN student_status_table sst
-        ON sst.student_number = es.student_number
-       AND sst.active_curriculum = es.curriculum_id
-       AND sst.active_school_year_id = es.active_school_year_id
+      ${currentStudentStatusJoin}
       SET es.department_section_id = NULL
       WHERE es.curriculum_id = ? AND es.active_school_year_id = ? AND es.department_section_id = ?
       ${yearLevelClause}
@@ -436,6 +459,7 @@ router.put('/unenrolled_student_in_section/:student_number', async (req, res) =>
       WHERE sst.student_number = ?
         AND sst.active_curriculum = ?
         AND sst.active_school_year_id = ?
+      ORDER BY sst.id DESC
       LIMIT 1
       `,
       [student_number, curriculum_id, active_school_year_id]

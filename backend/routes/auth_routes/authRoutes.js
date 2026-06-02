@@ -120,23 +120,24 @@ const checkEnrollmentPersonDuplicate = async ({
     }
   }
 
-  if (normalizedFirstName && normalizedLastName && normalizedBirthday) {
+  if (normalizedFirstName && normalizedLastName && normalizedBirthday && normalizedEmail) {
     const [personRows] = await db3.query(
       `SELECT person_id
        FROM person_table
        WHERE UPPER(TRIM(first_name)) = ?
          AND UPPER(TRIM(last_name)) = ?
          AND birthOfDate = ?
+         AND LOWER(TRIM(emailAddress)) = ?
        LIMIT 1`,
-      [normalizedFirstName, normalizedLastName, normalizedBirthday],
+      [normalizedFirstName, normalizedLastName, normalizedBirthday, normalizedEmail],
     );
 
     if (personRows.length > 0) {
       return {
         duplicate: true,
-        reason: "name_birthday",
+        reason: "name_birthday_email",
         message:
-          "An applicant/student with the same first name, last name, and birthday already exists in the enrollment records. Duplicate registration is not allowed.",
+          "An applicant/student with the same first name, last name, birthday, and email address already exists in the enrollment records. Duplicate registration is not allowed.",
       };
     }
   }
@@ -241,8 +242,9 @@ router.post("/register", async (req, res) => {
    WHERE first_name = ?
    AND last_name = ?
    AND birthOfDate = ?
+   AND LOWER(TRIM(emailAddress)) = ?
    LIMIT 1`,
-    [firstName.trim(), lastName.trim(), birthday]
+    [firstName.trim(), lastName.trim(), birthday, normalizedEmail]
   );
 
   if (personMatch.length > 0) {

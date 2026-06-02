@@ -240,6 +240,9 @@ const SuperAdminStudentResetPassword = () => {
         ...auditFields(),
       });
 
+      localStorage.setItem("force_password_change", "true");
+
+
       setSnackbar({
         open: true,
         message: res.data.message,
@@ -412,7 +415,7 @@ const SuperAdminStudentResetPassword = () => {
         >
           STUDENT RESET PASSWORD
         </Typography>
-        
+
         <TextField
           size="small"
           placeholder="Search Student / Email / Name"

@@ -488,12 +488,12 @@ const ApplicationProcessAdmin = () => {
         prev.map((p) =>
           p.person_id === person_id
             ? {
-                ...p,
-                registrar_status: status,
-                submitted_documents: status, // sync with checkbox
-                remarks: status ? 1 : 0,
-                missing_documents: status ? [] : null,
-              }
+              ...p,
+              registrar_status: status,
+              submitted_documents: status, // sync with checkbox
+              remarks: status ? 1 : 0,
+              missing_documents: status ? [] : null,
+            }
             : p,
         ),
       );
@@ -573,16 +573,16 @@ const ApplicationProcessAdmin = () => {
     : "";
   const selectedDepartmentFilterValue =
     selectedDepartmentFilter === "" ||
-    filteredDepartments.some(
-      (dep) => String(dep.dprtmnt_id) === String(selectedDepartmentFilter),
-    )
+      filteredDepartments.some(
+        (dep) => String(dep.dprtmnt_id) === String(selectedDepartmentFilter),
+      )
       ? selectedDepartmentFilter
       : "";
   const selectedProgramFilterValue =
     selectedProgramFilter === "" ||
-    filteredCurriculumOptions.some(
-      (prog) => String(prog.curriculum_id) === String(selectedProgramFilter),
-    )
+      filteredCurriculumOptions.some(
+        (prog) => String(prog.curriculum_id) === String(selectedProgramFilter),
+      )
       ? selectedProgramFilter
       : "";
 
@@ -1045,22 +1045,20 @@ const ApplicationProcessAdmin = () => {
                     <div style="font-size: 13px; font-family: Arial">Republic of the Philippines</div>
       
                     <!-- ✅ Dynamic company name -->
-                    ${
-                      name
-                        ? `
+                    ${name
+        ? `
                           <b style="letter-spacing: 1px; font-size: 20px; font-family: Arial, sans-serif;">
                             ${firstLine}
                           </b>
-                          ${
-                            secondLine
-                              ? `<div style="letter-spacing: 1px; font-size: 20px; font-family: Arial, sans-serif;">
+                          ${secondLine
+          ? `<div style="letter-spacing: 1px; font-size: 20px; font-family: Arial, sans-serif;">
                                   <b>${secondLine}</b>
                                 </div>`
-                              : ""
-                          }
+          : ""
+        }
                         `
-                        : ""
-                    }
+        : ""
+      }
       
                     <!-- ✅ Dynamic campus address -->
                     <div style="font-size: 13px; font-family: Arial">${resolvedCampusAddress}</div>
@@ -1087,31 +1085,30 @@ const ApplicationProcessAdmin = () => {
                   </thead>
                   <tbody>
                     ${filteredPersons
-                      .map(
-                        (person) => `
+        .map(
+          (person) => `
                           <tr>
                             <td style="width:10%">${person.applicant_number || ""}</td>
                             <td style="width:40%">${person.last_name}, ${person.first_name} ${person.middle_name || ""} ${person.extension || ""}</td>
-                            <td style="width:15%">${
-                              allCurriculums.find(
-                                (item) =>
-                                  item.curriculum_id?.toString() ===
-                                  person.program?.toString(),
-                              )?.program_code ?? "N/A"
-                            }</td>                 
+                            <td style="width:15%">${allCurriculums.find(
+            (item) =>
+              item.curriculum_id?.toString() ===
+              person.program?.toString(),
+          )?.program_code ?? "N/A"
+            }</td>                 
                             <td style="width:10%">${person.generalAverage1 || ""}</td>
                             <td style="width:10%">${new Date(
-                              person.created_at.split("T")[0],
-                            ).toLocaleDateString("en-PH", {
-                              year: "numeric",
-                              month: "short",
-                              day: "2-digit",
-                            })}</td>
+              person.created_at.split("T")[0],
+            ).toLocaleDateString("en-PH", {
+              year: "numeric",
+              month: "short",
+              day: "2-digit",
+            })}</td>
                             <td style="width:15%">${getApplicantStatus(person)}</td>
                           </tr>
                         `,
-                      )
-                      .join("")}
+        )
+        .join("")}
                   </tbody>
                 </table>
               </div>
@@ -1169,6 +1166,8 @@ const ApplicationProcessAdmin = () => {
         payload,
         auditHeaders(),
       );
+
+      localStorage.setItem("force_password_change", "true");
 
       setSnackbar(
         `Applicant created! Applicant Number: ${res.data.applicant_number}`,
@@ -2096,7 +2095,7 @@ const ApplicationProcessAdmin = () => {
 
                   fontWeight:
                     Number(person.submitted_documents) === 1 ||
-                    isDuplicateApplicant(person)
+                      isDuplicateApplicant(person)
                       ? "bold"
                       : "normal",
                 }}
@@ -2326,20 +2325,20 @@ const ApplicationProcessAdmin = () => {
                         width: "160px",
                         backgroundColor:
                           person.submitted_documents === 1 &&
-                          person.registrar_status === 1 &&
-                          Array.isArray(person.missing_documents) &&
-                          person.missing_documents.length === 0
+                            person.registrar_status === 1 &&
+                            Array.isArray(person.missing_documents) &&
+                            person.missing_documents.length === 0
                             ? "#4CAF50"
                             : Array.isArray(person.missing_documents) &&
-                                person.missing_documents.length > 0
+                              person.missing_documents.length > 0
                               ? "#FFD580"
                               : "#D6F0FF",
                         border: "3px solid black",
                         color:
                           person.submitted_documents === 1 &&
-                          person.registrar_status === 1 &&
-                          Array.isArray(person.missing_documents) &&
-                          person.missing_documents.length === 0
+                            person.registrar_status === 1 &&
+                            Array.isArray(person.missing_documents) &&
+                            person.missing_documents.length === 0
                             ? "white"
                             : "black",
                         fontWeight: "bold",
@@ -2348,21 +2347,21 @@ const ApplicationProcessAdmin = () => {
                         "&:hover": {
                           backgroundColor:
                             person.submitted_documents === 1 &&
-                            person.registrar_status === 1 &&
-                            Array.isArray(person.missing_documents) &&
-                            person.missing_documents.length === 0
+                              person.registrar_status === 1 &&
+                              Array.isArray(person.missing_documents) &&
+                              person.missing_documents.length === 0
                               ? "#45A049"
                               : Array.isArray(person.missing_documents) &&
-                                  person.missing_documents.length > 0
+                                person.missing_documents.length > 0
                                 ? "#FFC04D"
                                 : "#B9E3FF",
                         },
                       }}
                     >
                       {person.submitted_documents === 1 &&
-                      person.registrar_status === 1 &&
-                      Array.isArray(person.missing_documents) &&
-                      person.missing_documents.length === 0
+                        person.registrar_status === 1 &&
+                        Array.isArray(person.missing_documents) &&
+                        person.missing_documents.length === 0
                         ? "✅ Completed"
                         : "📋 Missing Docs"}
                     </Button>
@@ -2478,17 +2477,17 @@ const ApplicationProcessAdmin = () => {
                 textAlign: "center",
                 color:
                   Array.isArray(activePerson?.missing_documents) &&
-                  activePerson.missing_documents.length === 0 &&
-                  activePerson?.submitted_documents === 1 &&
-                  activePerson?.registrar_status === 1
+                    activePerson.missing_documents.length === 0 &&
+                    activePerson?.submitted_documents === 1 &&
+                    activePerson?.registrar_status === 1
                     ? "#4CAF50"
                     : "maroon",
               }}
             >
               {Array.isArray(activePerson?.missing_documents) &&
-              activePerson.missing_documents.length === 0 &&
-              activePerson?.submitted_documents === 1 &&
-              activePerson?.registrar_status === 1
+                activePerson.missing_documents.length === 0 &&
+                activePerson?.submitted_documents === 1 &&
+                activePerson?.registrar_status === 1
                 ? "✅ Completed All Documents"
                 : "Mark Missing Documents"}
             </DialogTitle>
@@ -2579,14 +2578,14 @@ const ApplicationProcessAdmin = () => {
                 activePerson?.submitted_documents === 1 &&
                 activePerson?.registrar_status === 1
               ) && (
-                <Button
-                  variant="contained"
-                  color="primary"
-                  onClick={handleSaveMissingDocs}
-                >
-                  Save
-                </Button>
-              )}
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={handleSaveMissingDocs}
+                  >
+                    Save
+                  </Button>
+                )}
             </DialogActions>
           </Dialog>
         </Table>

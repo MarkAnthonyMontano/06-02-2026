@@ -555,6 +555,8 @@ const RegisterProf = () => {
         );
       }
 
+      localStorage.setItem("force_password_change", "true");
+
       if (response.data?.success === false) {
         setSnackbarMessage(response.data?.error || "Failed to save professor.");
         setSnackbarSeverity("error");
@@ -563,6 +565,9 @@ const RegisterProf = () => {
       }
 
       setSnackbarMessage(editData ? "Professor updated successfully!" : "Professor registered successfully!");
+      if (!editData) {
+        localStorage.setItem("force_password_change", "true");
+      }
       setSnackbarSeverity("success");
 
       setOpenSnackbar(true);

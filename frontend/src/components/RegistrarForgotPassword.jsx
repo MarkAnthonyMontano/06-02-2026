@@ -103,6 +103,8 @@ const RegistrarForgotPassword = () => {
         identifier,
       });
 
+      localStorage.setItem("force_password_change", "true");
+
       setSnack({
         open: true,
         message: res.data.message,
@@ -318,8 +320,8 @@ const RegistrarForgotPassword = () => {
                 {cooldown > 0
                   ? `Retry in ${cooldown}s`
                   : loading
-                  ? "Sending..."
-                  : "Reset Password"}
+                    ? "Sending..."
+                    : "Reset Password"}
               </Button>
             </Box>
 

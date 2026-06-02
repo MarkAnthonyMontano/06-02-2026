@@ -88,6 +88,11 @@ const ApplicantResetPassword = () => {
         currentPassword,
         newPassword,
       });
+
+      // ✅ Only runs on success — unlocks the sidebar immediately
+      localStorage.removeItem("force_password_change");
+      window.dispatchEvent(new Event("password_changed"));
+
       setSnack({ open: true, message: response.data.message, severity: "success" });
       setCurrentPassword("");
       setNewPassword("");
@@ -115,7 +120,6 @@ const ApplicantResetPassword = () => {
       <hr style={{ border: "1px solid #ccc", width: "100%" }} />
       <br />
 
-      {/* Form — full width on mobile, centered card on desktop */}
       <Box sx={{ display: "flex", justifyContent: "center", mt: { xs: 1, sm: 4 } }}>
         <Paper
           elevation={6}

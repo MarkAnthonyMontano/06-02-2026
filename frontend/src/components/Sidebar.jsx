@@ -51,7 +51,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
   const border = s.border_color || "#e8e8e8";
   const subBtnColor = s.sub_button_color || "#f5f5f5";
 
-  // On mobile: always full width (never collapsed)
   const effectiveCollapsed = isMobile ? false : collapsed;
   const W = effectiveCollapsed ? "75px" : "290px";
 
@@ -69,8 +68,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
   will-change:width, transform;
 }
 
-/* Mobile: slide in/out via transform; desktop: always visible */
-/* Mobile: slide in/out via transform; desktop: always visible */
 @media (max-width: 767px) {
   .sb-root {
     width: 290px !important;
@@ -111,7 +108,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
     background: #fff;
   }
 }
-/* Mobile overlay backdrop */
 .sb-overlay {
   display: none;
   position: fixed;
@@ -125,7 +121,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
   }
 }
 
-/* header */
 .sb-header { background: lightgray; flex-shrink:0; }
 
 .sb-topbar {
@@ -149,7 +144,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
   transition:max-width .3s cubic-bezier(.22,1,.36,1), opacity .18s ease, transform .28s ease;
 }
 
-/* profile inside header */
 .sb-profile {
   display:flex; align-items:center;
   gap:${effectiveCollapsed ? "0" : "12px"};
@@ -186,7 +180,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
   transition:opacity .18s ease;
 }
 
-/* scroll */
 .sb-scroll {
   flex:1; overflow-y:auto; overflow-x:hidden;
   padding:${effectiveCollapsed ? "6px 6px 0" : "6px 10px 0"};
@@ -198,7 +191,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
 .sb-scroll::-webkit-scrollbar-track { background:transparent; }
 .sb-scroll::-webkit-scrollbar-thumb { background:${border}; border-radius:4px; }
 
-/* section label */
 .sb-section-label {
   font-size:12px; font-weight:700; text-transform:uppercase;
   letter-spacing:.07em; color:#000; padding:${effectiveCollapsed ? "0" : "9px 8px 3px"};
@@ -210,7 +202,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
   transition:max-width .3s cubic-bezier(.22,1,.36,1), opacity .18s ease, transform .28s ease, padding .34s cubic-bezier(.22,1,.36,1);
 }
 
-/* nav item */
 .sb-item {
   display:flex; align-items:center;
   gap:${effectiveCollapsed ? "0" : "10px"};
@@ -241,7 +232,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
 }
 .sb-sub-item { padding-left:${effectiveCollapsed ? "0" : "20px"}; }
 
-/* group button */
 .sb-group-btn {
   display:flex; align-items:center;
   gap:${effectiveCollapsed ? "0" : "10px"};
@@ -277,7 +267,6 @@ function buildStyles(s = {}, hasDept = true, collapsed = false, isMobile = false
 .sb-divider { height:1px; background:#f0f0f0; margin:${effectiveCollapsed ? "2px 0" : "6px 0"}; }
 .sb-scroll .MuiDivider-root { margin:${effectiveCollapsed ? "2px 0 !important" : "5px 0 !important"}; }
 
-/* footer */
 .sb-footer {
   padding:${effectiveCollapsed ? "8px 6px" : "8px 10px"};
   border-top:1px solid #f0f0f0; flex-shrink:0;
@@ -450,6 +439,28 @@ const SideBar = ({
   const [globalAccessCount, setGlobalAccessCount] = useState(0);
   const [groupOpen, setGroupOpen] = useState({});
 
+  // ── Force password change gate ──
+  // Reads the flag from localStorage on mount; also listens for the custom
+  // "password_changed" event fired by the reset-password pages on success so
+  // the sidebar unlocks immediately without a full page reload.
+  const [forcePasswordChange, setForcePasswordChange] = useState(
+    () => localStorage.getItem("force_password_change") === "true"
+  );
+
+  useEffect(() => {
+    const syncFlag = () => {
+      setForcePasswordChange(localStorage.getItem("force_password_change") === "true");
+    };
+    // "storage" fires when another tab changes localStorage
+    window.addEventListener("storage", syncFlag);
+    // "password_changed" is a custom event fired in the same tab by reset-password pages
+    window.addEventListener("password_changed", syncFlag);
+    return () => {
+      window.removeEventListener("storage", syncFlag);
+      window.removeEventListener("password_changed", syncFlag);
+    };
+  }, []);
+
   // Detect mobile on resize
   useEffect(() => {
     const handleResize = () => {
@@ -584,6 +595,8 @@ const SideBar = ({
 
   const Logout = () => {
     ["token", "email", "role", "person_id", "prof_id", "employee_id"].forEach(k => localStorage.removeItem(k));
+    // Also clear the force flag on logout so it doesn't bleed into the next session
+    localStorage.removeItem("force_password_change");
     setIsAuthenticated(false);
     navigate("/");
     onMobileClose?.();
@@ -652,10 +665,17 @@ const SideBar = ({
   const classRosterEnrollmentLink = CLASS_ROSTER_DEPT;
   const classRosterRegistrarLink = CLASS_ROSTER_GLOBAL;
 
-  // Close sidebar on navigation (mobile)
   const handleNavClick = () => {
     if (isMobile) onMobileClose?.();
   };
+
+  /* ── Resolve which Change Password path to use for the current role ── */
+  const changePasswordPath =
+    role === "applicant" ? "/applicant_reset_password"
+    : role === "faculty"  ? "/faculty_reset_password"
+    : role === "student"  ? "/student_reset_password"
+    : role === "registrar"? "/registrar_reset_password"
+    : null;
 
   /* ── menu definitions ── */
   const admissionMenuGroups = [{
@@ -764,12 +784,52 @@ const SideBar = ({
     { key: "systemLogs", label: "System Logs", icon: HistoryEdu, items: [{ title: "Audit Logs", link: "/audit_logs", icon: HistoryEdu, page_id: 95 }] },
   ];
   const accountMenuGroups = [
-    { key: "accountCreation", label: "Account Creation", icon: PersonAdd, items: [{ title: "Add Faculty Accounts", link: "/register_prof", icon: PersonAdd, page_id: 70 }, { title: "Add Registrar Account", link: "/register_registrar", icon: AdminPanelSettings, page_id: 71 }, { title: "Create Student Account", link: "/student_accounts", icon: School, page_id: 143 }] },
-    { key: "facultyManagement", label: "Faculty Management", icon: SupervisorAccount, items: [{ title: "Professor Education", link: "/superadmin_professor_education", icon: School, page_id: 109 }] },
-    { key: "applicantManagement", label: "Applicant Management", icon: Badge, items: [{ title: "Applicant Information", link: "/super_admin_applicant_dashboard1", icon: Info, page_id: 75 }, { title: "Applicant Online Requirements", link: "/applicant_requirements_uploader", icon: Assignment, page_id: 84 }] },
-    { key: "studentManagement", label: "Student Management", icon: School, items: [{ title: "Student Information", link: "/super_admin_student_dashboard1", icon: Info, page_id: 86 }, { title: "Student Online Requirements", link: "/student_requirements_uploader", icon: Assignment, page_id: 150 }, { title: "Archive", link: "/archived", icon: FolderCopy, page_id: 142 }] },
-    { key: "accessControl", label: "Access Control", icon: Security, items: [{ title: "User Page Access", link: "/user_page_access", icon: Security, page_id: 72 }, { title: "Page Table", link: "/page_crud", icon: TableChart, page_id: 72 }] },
-    { key: "passwordManagement", label: "Password Management", icon: LockReset, items: [{ title: "Applicant Reset Password", link: "/superadmin_applicant_reset_password", icon: People, page_id: 81 }, { title: "Student Reset Password", link: "/superadmin_student_reset_password", icon: School, page_id: 91 }, { title: "Faculty Reset Password", link: "/superadmin_faculty_reset_password", icon: SupervisorAccount, page_id: 82 }, { title: "Registrar Reset Password", link: "/superadmin_registrar_reset_password", icon: AdminPanelSettings, page_id: 83 }] },
+    {
+      key: "accountCreation", label: "Account Creation", icon: PersonAdd,
+      items: [
+        { title: "Add Faculty Accounts", link: "/register_prof", icon: PersonAdd, page_id: 70 },
+        { title: "Add Registrar Account", link: "/register_registrar", icon: AdminPanelSettings, page_id: 71 },
+        { title: "Create Student Account", link: "/student_accounts", icon: School, page_id: 143 },
+        { title: "Super Admin Application Process", link: "/application_super_admin", icon: School, page_id: 148 },
+      ],
+    },
+    {
+      key: "facultyManagement", label: "Faculty Management", icon: SupervisorAccount,
+      items: [
+        { title: "Professor Education", link: "/superadmin_professor_education", icon: School, page_id: 109 },
+      ],
+    },
+    {
+      key: "applicantManagement", label: "Applicant Management", icon: Badge,
+      items: [
+        { title: "Applicant Information", link: "/super_admin_applicant_dashboard1", icon: Info, page_id: 75 },
+        { title: "Applicant Online Requirements", link: "/applicant_requirements_uploader", icon: Assignment, page_id: 84 },
+      ],
+    },
+    {
+      key: "studentManagement", label: "Student Management", icon: School,
+      items: [
+        { title: "Student Information", link: "/super_admin_student_dashboard1", icon: Info, page_id: 86 },
+        { title: "Student Online Requirements", link: "/student_requirements_uploader", icon: Assignment, page_id: 150 },
+        { title: "Archive", link: "/archived", icon: FolderCopy, page_id: 142 },
+      ],
+    },
+    {
+      key: "accessControl", label: "Access Control", icon: Security,
+      items: [
+        { title: "User Page Access", link: "/user_page_access", icon: Security, page_id: 72 },
+        { title: "Page Table", link: "/page_crud", icon: TableChart, page_id: 72 },
+      ],
+    },
+    {
+      key: "passwordManagement", label: "Password Management", icon: LockReset,
+      items: [
+        { title: "Applicant Reset Password", link: "/superadmin_applicant_reset_password", icon: People, page_id: 81 },
+        { title: "Student Reset Password", link: "/superadmin_student_reset_password", icon: School, page_id: 91 },
+        { title: "Faculty Reset Password", link: "/superadmin_faculty_reset_password", icon: SupervisorAccount, page_id: 82 },
+        { title: "Registrar Reset Password", link: "/superadmin_registrar_reset_password", icon: AdminPanelSettings, page_id: 83 },
+      ],
+    },
   ];
 
   const sectionMenus = {
@@ -871,7 +931,6 @@ const SideBar = ({
                 padding: "10px 12px"
               }}
             >
-              {/* menu icon — only show on desktop */}
               {!isMobile && (
                 <button
                   className="sb-hamburger"
@@ -893,7 +952,6 @@ const SideBar = ({
                 </button>
               )}
 
-              {/* avatar */}
               <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
                 {avatarSrc ? (
                   <Avatar
@@ -922,7 +980,7 @@ const SideBar = ({
                   </Avatar>
                 )}
 
-                {showUploadFor && !effectiveCollapsed && (
+                {showUploadFor && !effectiveCollapsed && !forcePasswordChange && (
                   <>
                     <label
                       htmlFor="sb-upload"
@@ -941,7 +999,6 @@ const SideBar = ({
                 )}
               </div>
 
-              {/* info */}
               {!effectiveCollapsed && (
                 <div style={{ display: "flex", flexDirection: "column", overflow: "hidden", flex: 1 }}>
                   <div style={{ color: "black", fontWeight: 600, fontSize: 14, lineHeight: 1.25, wordBreak: "break-word", overflowWrap: "break-word", maxWidth: "100%" }}>
@@ -963,7 +1020,6 @@ const SideBar = ({
                 </div>
               )}
 
-              {/* Mobile close button */}
               {isMobile && (
                 <button
                   onClick={onMobileClose}
@@ -983,76 +1039,117 @@ const SideBar = ({
         {/* ── scrollable nav ── */}
         <div className="sb-scroll">
 
-          {/* REGISTRAR */}
-          {role === "registrar" && (
+          {/* ═══════════════════════════════════════════════════
+              LOCKED STATE — force_password_change is true
+              Only the Change Password item is shown.
+          ════════════════════════════════════════════════════ */}
+          {forcePasswordChange && changePasswordPath ? (
             <>
-              <div className="sb-section-label">Navigation</div>
-              <NavItem to={registrarDashboard} icon={DashboardIcon} label="Dashboard"
-                active={isActive(registrarDashboard)} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <Divider sx={{ bgcolor: "#f0f0f0", my: "5px" }} />
-              {managementItems.map(renderSection)}
-              <div className="sb-divider" />
+              <div className="sb-section-label">Action required</div>
+
+              {/* Warning banner — hidden when sidebar is collapsed */}
+              {!effectiveCollapsed && (
+                <div style={{
+                  margin: "4px 8px 10px",
+                  padding: "10px 12px",
+                  borderRadius: 8,
+                  background: "#fff3cd",
+                  border: "1px solid #ffc107",
+                  fontSize: 12,
+                  color: "#856404",
+                  lineHeight: 1.5,
+                }}>
+                  You must change your password before accessing other features.
+                </div>
+              )}
+
+              <NavItem
+                to={changePasswordPath}
+                icon={LockResetIcon}
+                label="Change Password"
+                active={isActive(changePasswordPath)}
+                collapsed={effectiveCollapsed}
+                onNavClick={handleNavClick}
+              />
+            </>
+          ) : (
+            /* ═══════════════════════════════════════════════════
+               NORMAL STATE — full navigation
+            ════════════════════════════════════════════════════ */
+            <>
+              {/* REGISTRAR */}
+              {role === "registrar" && (
+                <>
+                  <div className="sb-section-label">Navigation</div>
+                  <NavItem to={registrarDashboard} icon={DashboardIcon} label="Dashboard"
+                    active={isActive(registrarDashboard)} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <Divider sx={{ bgcolor: "#f0f0f0", my: "5px" }} />
+                  {managementItems.map(renderSection)}
+                  <div className="sb-divider" />
+                </>
+              )}
+
+              {/* APPLICANT */}
+              {role === "applicant" && (
+                <>
+                  <div className="sb-section-label">Navigation</div>
+                  <NavItem to="/applicant_dashboard" icon={DashboardIcon} label="Dashboard"
+                    active={isActivePrefix("/applicant_dashboard")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem icon={AssignmentIndIcon} label="Applicant Profile"
+                    active={isActivePrefix("/dashboard/")} collapsed={effectiveCollapsed}
+                    onClick={() => {
+                      let keys = JSON.parse(localStorage.getItem("dashboardKeys"));
+                      if (!keys) {
+                        const g = () => Math.random().toString(36).substring(2, 10);
+                        keys = { step1: g(), step2: g(), step3: g(), step4: g(), step5: g() };
+                        localStorage.setItem("dashboardKeys", JSON.stringify(keys));
+                      }
+                      if (isMobile) onMobileClose?.();
+                      window.location.href = `/dashboard/${keys.step1}`;
+                    }} />
+                  <NavItem to="/requirements_uploader" icon={CloudUploadIcon} label="Upload Requirements"
+                    active={isActivePrefix("/requirements_uploader")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <div className="sb-section-label">Setting</div>
+                  <NavItem to="/applicant_reset_password" icon={LockResetIcon} label="Change Password"
+                    active={isActivePrefix("/applicant_reset_password")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                </>
+              )}
+
+              {/* FACULTY */}
+              {role === "faculty" && (
+                <>
+                  <div className="sb-section-label">Navigation</div>
+                  <NavItem to="/faculty_dashboard" icon={DashboardIcon} label="Dashboard" active={isActive("/faculty_dashboard")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/faculty_workload" icon={WorkIcon} label="Workload" active={isActive("/faculty_workload")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/faculty_masterlist" icon={ListAltIcon} label="Class List" active={isActive("/faculty_masterlist")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/grading_sheet" icon={AssignmentTurnedInIcon} label="Grading Management" active={isActive("/grading_sheet")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/faculty_evaluation" icon={SchoolIcon} label="Faculty Evaluation" active={isActive("/faculty_evaluation")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <div className="sb-section-label">Setting</div>
+                  <NavItem to="/faculty_reset_password" icon={Settings} label="Change Password" active={isActive("/faculty_reset_password")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                </>
+              )}
+
+              {/* STUDENT */}
+              {role === "student" && (
+                <>
+                  <div className="sb-section-label">Navigation</div>
+                  <NavItem to="/student_dashboard" icon={DashboardIcon} label="Dashboard" active={isActive("/student_dashboard")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/student_schedule" icon={EventNoteIcon} label="Schedule" active={isActive("/student_schedule")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/grades_page" icon={GradeIcon} label="Grades" active={isActive("/grades_page")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/student_curriculum_subjects" icon={MenuBook} label="Curriculum" active={isActive("/student_curriculum_subjects")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/student_faculty_evaluation" icon={AssignmentTurnedInIcon} label="Faculty Evaluation" active={isActive("/student_faculty_evaluation")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/student_dashboard1" icon={PersonIcon} label="Student Profile" active={/^\/student_dashboard[1-5]$/.test(loc)} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/student_online_requirements" icon={FolderCopy} label="Official Student Requirements" active={isActive("/student_online_requirements")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <NavItem to="/student_account_balance" icon={PaymentIcon} label="Student Account Balance" active={isActive("/student_account_balance")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                  <div className="sb-section-label">Setting</div>
+                  <NavItem to="/student_reset_password" icon={Settings} label="Change Password" active={isActive("/student_reset_password")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
+                </>
+              )}
+
+              <div style={{ height: 12 }} />
             </>
           )}
 
-          {/* APPLICANT */}
-          {role === "applicant" && (
-            <>
-              <div className="sb-section-label">Navigation</div>
-              <NavItem to="/applicant_dashboard" icon={DashboardIcon} label="Dashboard"
-                active={isActivePrefix("/applicant_dashboard")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem icon={AssignmentIndIcon} label="Applicant Profile"
-                active={isActivePrefix("/dashboard/")} collapsed={effectiveCollapsed}
-                onClick={() => {
-                  let keys = JSON.parse(localStorage.getItem("dashboardKeys"));
-                  if (!keys) {
-                    const g = () => Math.random().toString(36).substring(2, 10);
-                    keys = { step1: g(), step2: g(), step3: g(), step4: g(), step5: g() };
-                    localStorage.setItem("dashboardKeys", JSON.stringify(keys));
-                  }
-                  if (isMobile) onMobileClose?.();
-                  window.location.href = `/dashboard/${keys.step1}`;
-                }} />
-              <NavItem to="/requirements_uploader" icon={CloudUploadIcon} label="Upload Requirements"
-                active={isActivePrefix("/requirements_uploader")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <div className="sb-section-label">Setting</div>
-              <NavItem to="/applicant_reset_password" icon={LockResetIcon} label="Change Password"
-                active={isActivePrefix("/applicant_reset_password")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-            </>
-          )}
-
-          {/* FACULTY */}
-          {role === "faculty" && (
-            <>
-              <div className="sb-section-label">Navigation</div>
-              <NavItem to="/faculty_dashboard" icon={DashboardIcon} label="Dashboard" active={isActive("/faculty_dashboard")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/faculty_workload" icon={WorkIcon} label="Workload" active={isActive("/faculty_workload")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/faculty_masterlist" icon={ListAltIcon} label="Class List" active={isActive("/faculty_masterlist")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/grading_sheet" icon={AssignmentTurnedInIcon} label="Grading Management" active={isActive("/grading_sheet")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/faculty_evaluation" icon={SchoolIcon} label="Faculty Evaluation" active={isActive("/faculty_evaluation")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <div className="sb-section-label">Setting</div>
-              <NavItem to="/faculty_reset_password" icon={Settings} label="Settings" active={isActive("/faculty_reset_password")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-            </>
-          )}
-
-          {/* STUDENT */}
-          {role === "student" && (
-            <>
-              <div className="sb-section-label">Navigation</div>
-              <NavItem to="/student_dashboard" icon={DashboardIcon} label="Dashboard" active={isActive("/student_dashboard")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/student_schedule" icon={EventNoteIcon} label="Schedule" active={isActive("/student_schedule")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/grades_page" icon={GradeIcon} label="Grades" active={isActive("/grades_page")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/student_curriculum_subjects" icon={MenuBook} label="Curriculum" active={isActive("/student_curriculum_subjects")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/student_faculty_evaluation" icon={AssignmentTurnedInIcon} label="Faculty Evaluation" active={isActive("/student_faculty_evaluation")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/student_dashboard1" icon={PersonIcon} label="Student Profile" active={/^\/student_dashboard[1-5]$/.test(loc)} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/student_online_requirements" icon={FolderCopy} label="Official Student Requirements" active={isActive("/student_online_requirements")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <NavItem to="/student_account_balance" icon={PaymentIcon} label="Student Account Balance" active={isActive("/student_account_balance")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-              <div className="sb-section-label">Setting</div>
-              <NavItem to="/student_reset_password" icon={Settings} label="Settings" active={isActive("/student_reset_password")} collapsed={effectiveCollapsed} onNavClick={handleNavClick} />
-            </>
-          )}
-
-          <div style={{ height: 12 }} />
         </div>
 
         {/* ── footer ── */}

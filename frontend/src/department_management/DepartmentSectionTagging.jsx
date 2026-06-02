@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
+import React, { useState, useEffect, useContext, useRef, useMemo } from "react";
 import { SettingsContext } from "../App";
 import axios from "axios";
 import {
@@ -18,6 +18,10 @@ import {
   InputLabel,
   Snackbar,
   Alert,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Chip,
   CircularProgress,
   Tooltip,
@@ -98,6 +102,7 @@ const DepartmentSectionTagging = () => {
   const [filteredCurriculums, setFilteredCurriculums] = useState([]);
   const [departmentSections, setDepartmentSections] = useState([]);
   const [schoolYears, setSchoolYears] = useState([]);
+  const [activeSchoolYearStart, setActiveSchoolYearStart] = useState(null);
   const [semesters, setSemesters] = useState([]);
   const [yearLevels, setYearLevels] = useState([]);
 
@@ -113,6 +118,11 @@ const DepartmentSectionTagging = () => {
 
   // ── Search student query ──────────────────────────────────────────────────
   const [studentSearchQuery, setStudentSearchQuery] = useState("");
+  const [debouncedStudentSearchQuery, setDebouncedStudentSearchQuery] = useState("");
+  const [curriculumScrollTop, setCurriculumScrollTop] = useState(0);
+  const [enrolledScrollTop, setEnrolledScrollTop] = useState(0);
+  const curriculumTableRef = useRef(null);
+  const enrolledTableRef = useRef(null);
 
   // ── Load all dropdowns once on mount ─────────────────────────────────────
   useEffect(() => {
@@ -144,6 +154,15 @@ const DepartmentSectionTagging = () => {
 
         if (activeRes.data?.length > 0) {
           const active = activeRes.data[0];
+          const activeYearStart = Number(
+            active.current_year ||
+            String(active.year_description || "").match(/\d{4}/)?.[0]
+          );
+
+          if (Number.isInteger(activeYearStart)) {
+            setActiveSchoolYearStart(activeYearStart);
+          }
+
           setFilterYear(active.year_id);
           setFilterSemester(active.semester_id);
         }
@@ -177,9 +196,45 @@ const DepartmentSectionTagging = () => {
     }
   }, [filterDepartment, allCurriculums]);
 
+  const getSchoolYearStart = (schoolYear) => {
+    const year = Number(
+      schoolYear?.current_year ||
+      String(schoolYear?.year_description || "").match(/\d{4}/)?.[0]
+    );
+
+    return Number.isInteger(year) ? year : null;
+  };
+
+  const displayedSchoolYears = useMemo(() => {
+    if (!Number.isInteger(activeSchoolYearStart)) return schoolYears;
+
+    const earliestYear = activeSchoolYearStart - 10;
+    return schoolYears.filter((schoolYear) => {
+      const yearStart = getSchoolYearStart(schoolYear);
+      return (
+        yearStart !== null &&
+        yearStart >= earliestYear &&
+        yearStart <= activeSchoolYearStart
+      );
+    });
+  }, [schoolYears, activeSchoolYearStart]);
+
+  const displayedYearLevels = useMemo(
+    () =>
+      yearLevels.filter(
+        (yearLevel) =>
+          String(yearLevel?.level_type || "").trim().toLowerCase() !== "special"
+      ),
+    [yearLevels]
+  );
+
   // ── Filter sections when curriculum changes ───────────────────────────────
-  const filteredSections = departmentSections.filter(
-    (s) => String(s.curriculum_id) === String(filterCurriculum)
+  const filteredSections = useMemo(
+    () =>
+      departmentSections.filter(
+        (s) => String(s.curriculum_id) === String(filterCurriculum)
+      ),
+    [departmentSections, filterCurriculum]
   );
 
   useEffect(() => {
@@ -214,29 +269,89 @@ const DepartmentSectionTagging = () => {
 
   const [searched, setSearched] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [sectionRefreshing, setSectionRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (studentSearchQuery.length <= 5) {
+      setDebouncedStudentSearchQuery("");
+      return undefined;
+    }
+
+    const timeoutId = setTimeout(() => {
+      setDebouncedStudentSearchQuery(studentSearchQuery);
+    }, 350);
+
+    return () => clearTimeout(timeoutId);
+  }, [studentSearchQuery]);
 
   // ── Filtered table rows based on student search query ─────────────────────
-  const filteredCurriculumStudents = allCurriculumStudents.filter((s) => {
-    if (!studentSearchQuery.trim()) return true;
-    const q = studentSearchQuery.toLowerCase();
-    const fullName = `${s.last_name}, ${s.first_name} ${s.middle_name || ""}`.toLowerCase();
-    return (
-      fullName.includes(q) ||
-      String(s.student_number).toLowerCase().includes(q) ||
-      (s.program_code || "").toLowerCase().includes(q)
-    );
-  });
+  const filteredCurriculumStudents = useMemo(() => {
+    const q = debouncedStudentSearchQuery.trim().toLowerCase();
+    if (!q) return allCurriculumStudents;
 
-  const filteredEnrolledStudents = enrolledStudents.filter((s) => {
-    if (!studentSearchQuery.trim()) return true;
-    const q = studentSearchQuery.toLowerCase();
-    const fullName = `${s.last_name}, ${s.first_name} ${s.middle_name || ""}`.toLowerCase();
-    return (
-      fullName.includes(q) ||
-      String(s.student_number).toLowerCase().includes(q) ||
-      (s.program_code || "").toLowerCase().includes(q)
+    return allCurriculumStudents.filter((s) => {
+      const fullName = `${s.last_name}, ${s.first_name} ${s.middle_name || ""}`.toLowerCase();
+      return (
+        fullName.includes(q) ||
+        String(s.student_number).toLowerCase().includes(q) ||
+        (s.program_code || "").toLowerCase().includes(q)
+      );
+    });
+  }, [allCurriculumStudents, debouncedStudentSearchQuery]);
+
+  const filteredEnrolledStudents = useMemo(() => {
+    const q = debouncedStudentSearchQuery.trim().toLowerCase();
+    if (!q) return enrolledStudents;
+
+    return enrolledStudents.filter((s) => {
+      const fullName = `${s.last_name}, ${s.first_name} ${s.middle_name || ""}`.toLowerCase();
+      return (
+        fullName.includes(q) ||
+        String(s.student_number).toLowerCase().includes(q) ||
+        (s.program_code || "").toLowerCase().includes(q)
+      );
+    });
+  }, [enrolledStudents, debouncedStudentSearchQuery]);
+
+  const VIRTUAL_ROW_HEIGHT = 48;
+  const VIRTUAL_TABLE_HEIGHT = 520;
+  const VIRTUAL_OVERSCAN = 8;
+
+  const getVirtualRows = (rows, scrollTop) => {
+    const total = rows.length;
+    const startIndex = Math.min(
+      total,
+      Math.max(0, Math.floor(scrollTop / VIRTUAL_ROW_HEIGHT) - VIRTUAL_OVERSCAN)
     );
-  });
+    const endIndex = Math.min(
+      total,
+      Math.ceil((scrollTop + VIRTUAL_TABLE_HEIGHT) / VIRTUAL_ROW_HEIGHT) + VIRTUAL_OVERSCAN
+    );
+
+    return {
+      startIndex,
+      items: rows.slice(startIndex, endIndex),
+      topSpacerHeight: startIndex * VIRTUAL_ROW_HEIGHT,
+      bottomSpacerHeight: Math.max(0, (total - endIndex) * VIRTUAL_ROW_HEIGHT),
+    };
+  };
+
+  const virtualCurriculumStudents = useMemo(
+    () => getVirtualRows(filteredCurriculumStudents, curriculumScrollTop),
+    [filteredCurriculumStudents, curriculumScrollTop]
+  );
+
+  const virtualEnrolledStudents = useMemo(
+    () => getVirtualRows(filteredEnrolledStudents, enrolledScrollTop),
+    [filteredEnrolledStudents, enrolledScrollTop]
+  );
+
+  useEffect(() => {
+    setCurriculumScrollTop(0);
+    setEnrolledScrollTop(0);
+    if (curriculumTableRef.current) curriculumTableRef.current.scrollTop = 0;
+    if (enrolledTableRef.current) enrolledTableRef.current.scrollTop = 0;
+  }, [debouncedStudentSearchQuery, filterCurriculum, filterYearLevel, insertSection]);
 
   // ── Fetch all students under the curriculum ───────────────────────────────
   const fetchCurriculumStudents = async () => {
@@ -292,14 +407,31 @@ const DepartmentSectionTagging = () => {
     }
   };
 
-  const fetchBothPanels = async () => {
-    await Promise.all([fetchCurriculumStudents(), fetchEnrolledStudents()]);
-  };
-
   const syncEnrolledState = (students) => {
     setEnrolledStudents(students);
     setEnrolledNumbers(new Set(students.map((s) => String(s.student_number))));
   };
+
+  useEffect(() => {
+    if (!searched || !filterCurriculum || !activeSYID || !insertSection) return;
+
+    setSectionRefreshing(true);
+    setEnrolledStudents([]);
+    setEnrolledNumbers(new Set());
+
+    fetchEnrolledStudents()
+      .catch((err) => {
+        console.error("Failed to refresh students after section change:", err);
+        setSnackbar({
+          open: true,
+          message: "Failed to refresh students for the selected section.",
+          severity: "error",
+        });
+      })
+      .finally(() => {
+        setSectionRefreshing(false);
+      });
+  }, [insertSection]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Search ─────────────────────────────────────────────────────────────────
   const handleSearch = async () => {
@@ -329,6 +461,7 @@ const DepartmentSectionTagging = () => {
 
   // ── Enroll / Unenroll helpers ─────────────────────────────────────────────
   const [actionLoading, setActionLoading] = useState(false);
+  const [pendingSectionMove, setPendingSectionMove] = useState(null);
 
   const getEnrollMeta = () => ({
     curriculum_id: filterCurriculum,
@@ -337,13 +470,36 @@ const DepartmentSectionTagging = () => {
     year_level_id: filterYearLevel || undefined,
   });
 
-  const insertSectionLabel = (() => {
+  const insertSectionLabel = useMemo(() => {
     const sec = filteredSections.find(
       (s) => String(s.department_section_id) === String(insertSection)
     );
     if (!sec) return "—";
     return `${sec.program_code || ""} — ${sec.section_description || ""}`;
-  })();
+  }, [filteredSections, insertSection]);
+
+  const getStudentSectionId = (student) =>
+    student?.department_section_id && String(student.department_section_id) !== "0"
+      ? String(student.department_section_id)
+      : "";
+
+  const getStudentSectionLabel = (student) =>
+    student?.section_description || student?.section || "another section";
+
+  const updateCurriculumStudentSection = (studentNumber, sectionId, sectionLabel) => {
+    setAllCurriculumStudents((prev) =>
+      prev.map((student) =>
+        String(student.student_number) === String(studentNumber)
+          ? {
+            ...student,
+            department_section_id: sectionId,
+            section_description: sectionLabel,
+            section: sectionLabel,
+          }
+          : student
+      )
+    );
+  };
 
   const addOptimisticEnrollment = (studentNumber) => {
     const student = allCurriculumStudents.find(
@@ -376,7 +532,50 @@ const DepartmentSectionTagging = () => {
     });
   };
 
+  const refreshSelectedSectionStudents = (actionLabel) => {
+    fetchEnrolledStudents().catch((err) => {
+      console.error(`Background refresh after ${actionLabel} failed:`, err);
+    });
+  };
+
   // ── Checkbox toggle: tag on check, untag on uncheck ──────────────────────
+  const tagStudent = async (student, { movingFromOtherSection = false } = {}) => {
+    const studentNumber = String(student.student_number);
+
+    if (togglingNumbers.has(studentNumber)) return;
+    setTogglingNumbers((prev) => new Set(prev).add(studentNumber));
+
+    try {
+      await axios.put(
+        `${API_BASE_URL}/enrolled_student_in_section/${studentNumber}`,
+        getEnrollMeta(),
+        getAuditHeaders()
+      );
+      addOptimisticEnrollment(studentNumber);
+      updateCurriculumStudentSection(studentNumber, insertSection, insertSectionLabel);
+      setSnackbar({
+        open: true,
+        message: movingFromOtherSection
+          ? `Student ${studentNumber} moved to ${insertSectionLabel}.`
+          : `Student ${studentNumber} tagged successfully.`,
+        severity: "success",
+      });
+      refreshSelectedSectionStudents("tag");
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: `Failed to tag ${studentNumber}.`,
+        severity: "error",
+      });
+    } finally {
+      setTogglingNumbers((prev) => {
+        const next = new Set(prev);
+        next.delete(studentNumber);
+        return next;
+      });
+    }
+  };
+
   const handleCheckboxToggle = async (student) => {
     if (!insertSection) {
       setSnackbar({
@@ -389,6 +588,19 @@ const DepartmentSectionTagging = () => {
 
     const studentNumber = String(student.student_number);
     const isEnrolled = enrolledNumbers.has(studentNumber);
+    const currentSectionId = getStudentSectionId(student);
+    const isTaggedInOtherSection =
+      currentSectionId && String(currentSectionId) !== String(insertSection);
+
+    if (!isEnrolled && isTaggedInOtherSection) {
+      setPendingSectionMove(student);
+      return;
+    }
+
+    if (!isEnrolled) {
+      await tagStudent(student);
+      return;
+    }
 
     // Prevent double-toggle while request is in flight
     if (togglingNumbers.has(studentNumber)) return;
@@ -413,11 +625,13 @@ const DepartmentSectionTagging = () => {
           getAuditHeaders()
         );
         removeOptimisticEnrollment(studentNumber);
+        updateCurriculumStudentSection(studentNumber, null, "");
         setSnackbar({
           open: true,
           message: `Student ${studentNumber} untagged successfully.`,
           severity: "success",
         });
+        refreshSelectedSectionStudents("untag");
       } else {
         // ── Tag ─────────────────────────────────────────────────────────────
         await axios.put(
@@ -469,7 +683,7 @@ const DepartmentSectionTagging = () => {
       syncEnrolledState([
         ...enrolledStudents,
         ...allCurriculumStudents
-          .filter((student) => !enrolledNumbers.has(String(student.student_number)))
+          .filter((student) => !getStudentSectionId(student))
           .map((student) => ({
             ...student,
             department_section_id: insertSection,
@@ -477,14 +691,24 @@ const DepartmentSectionTagging = () => {
             section: insertSectionLabel,
           })),
       ]);
+      setAllCurriculumStudents((prev) =>
+        prev.map((student) =>
+          getStudentSectionId(student)
+            ? student
+            : {
+              ...student,
+              department_section_id: insertSection,
+              section_description: insertSectionLabel,
+              section: insertSectionLabel,
+            }
+        )
+      );
       setSnackbar({
         open: true,
         message: res.data?.message || "All students tagged successfully.",
         severity: "success",
       });
-      fetchBothPanels().catch((err) => {
-        console.error("Background refresh after tag all failed:", err);
-      });
+      refreshSelectedSectionStudents("tag all");
     } catch (err) {
       setSnackbar({ open: true, message: "Tag all failed.", severity: "error" });
     } finally {
@@ -510,14 +734,24 @@ const DepartmentSectionTagging = () => {
         getAuditHeaders()
       );
       syncEnrolledState([]);
+      setAllCurriculumStudents((prev) =>
+        prev.map((student) =>
+          String(getStudentSectionId(student)) === String(insertSection)
+            ? {
+              ...student,
+              department_section_id: null,
+              section_description: "",
+              section: "",
+            }
+            : student
+        )
+      );
       setSnackbar({
         open: true,
         message: res.data?.message || "All students untagged successfully.",
         severity: "success",
       });
-      fetchBothPanels().catch((err) => {
-        console.error("Background refresh after untag all failed:", err);
-      });
+      refreshSelectedSectionStudents("untag all");
     } catch (err) {
       setSnackbar({ open: true, message: "Untag all failed.", severity: "error" });
     } finally {
@@ -543,11 +777,13 @@ const DepartmentSectionTagging = () => {
         getAuditHeaders()
       );
       removeOptimisticEnrollment(studentNumber);
+      updateCurriculumStudentSection(studentNumber, null, "");
       setSnackbar({
         open: true,
         message: `Student ${studentNumber} untagged successfully.`,
         severity: "success",
       });
+      refreshSelectedSectionStudents("untag");
     } catch (err) {
       setSnackbar({
         open: true,
@@ -720,7 +956,7 @@ const DepartmentSectionTagging = () => {
               onChange={(e) => setFilterYearLevel(e.target.value)}
             >
               <MenuItem value="">All Year Levels</MenuItem>
-              {yearLevels.map((yl) => (
+              {displayedYearLevels.map((yl) => (
                 <MenuItem key={yl.year_level_id} value={String(yl.year_level_id)}>
                   {yl.year_level_description}
                 </MenuItem>
@@ -737,7 +973,7 @@ const DepartmentSectionTagging = () => {
               onChange={(e) => setFilterYear(e.target.value)}
             >
               <MenuItem value="" disabled>Select Year</MenuItem>
-              {schoolYears.map((yr) => (
+              {displayedSchoolYears.map((yr) => (
                 <MenuItem key={yr.year_id} value={yr.year_id}>
                   {yr.current_year} – {yr.next_year}
                 </MenuItem>
@@ -922,7 +1158,11 @@ const DepartmentSectionTagging = () => {
           </Box>
 
           <Paper elevation={0} sx={{ border: `1px solid ${borderColor}`, overflow: "hidden" }}>
-            <TableContainer>
+            <TableContainer
+              ref={curriculumTableRef}
+              sx={{ maxHeight: VIRTUAL_TABLE_HEIGHT, overflowY: "auto" }}
+              onScroll={(event) => setCurriculumScrollTop(event.currentTarget.scrollTop)}
+            >
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
@@ -930,7 +1170,7 @@ const DepartmentSectionTagging = () => {
                     <TableCell sx={{ ...thStyle, width: "52px", textAlign: "center", border: `1px solid ${borderColor}` }}>
                       Tag
                     </TableCell>
-                    {["#", "Student No.", "Student Name", "Program", "Year Level"].map((h) => (
+                    {["#", "Student No.", "Student Name", "Program", "Year Level", "Current Section"].map((h) => (
                       <TableCell key={h} sx={{ ...thStyle, textAlign: "center", border: `1px solid ${borderColor}` }}>{h}</TableCell>
                     ))}
                   </TableRow>
@@ -939,20 +1179,38 @@ const DepartmentSectionTagging = () => {
                   {filteredCurriculumStudents.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={6}
+                        colSpan={7}
                         sx={{ textAlign: "center", py: 4, color: "#aaa", fontSize: "13px" }}
                       >
                         {searched
-                          ? studentSearchQuery
+                          ? debouncedStudentSearchQuery
                             ? "No students match your search"
                             : "No students found for this curriculum"
                           : "Select filters and search to load students"}
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredCurriculumStudents.map((s, idx) => {
+                    <>
+                      {virtualCurriculumStudents.topSpacerHeight > 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={7}
+                            sx={{
+                              p: 0,
+                              border: "none",
+                              height: `${virtualCurriculumStudents.topSpacerHeight}px`,
+                            }}
+                          />
+                        </TableRow>
+                      )}
+
+                      {virtualCurriculumStudents.items.map((s, idx) => {
+                        const rowIndex = virtualCurriculumStudents.startIndex + idx;
                       const studentNumber = String(s.student_number);
+                      const currentSectionId = getStudentSectionId(s);
                       const isTagged = enrolledNumbers.has(studentNumber);
+                      const isTaggedInOtherSection =
+                        currentSectionId && String(currentSectionId) !== String(insertSection);
                       const isToggling = togglingNumbers.has(studentNumber);
 
                       return (
@@ -964,9 +1222,12 @@ const DepartmentSectionTagging = () => {
                           sx={{
                             backgroundColor: isTagged
                               ? "#e8f5e9"
-                              : idx % 2 === 0 ? "#ffffff" : "lightgray",
+                              : isTaggedInOtherSection
+                                ? "#fff8e1"
+                              : rowIndex % 2 === 0 ? "#ffffff" : "lightgray",
                             cursor: actionLoading || isToggling ? "wait" : "pointer",
                             transition: "background-color 0.15s ease",
+                            height: `${VIRTUAL_ROW_HEIGHT}px`,
                           }}
                         >
                           {/* 25×25 checkbox */}
@@ -980,23 +1241,33 @@ const DepartmentSectionTagging = () => {
                                 sx={{ color: mainButtonColor, display: "block", mx: "auto" }}
                               />
                             ) : (
-                              <Checkbox
-                                checked={isTagged}
-                                disabled={actionLoading || !insertSection}
-                                onChange={() => handleCheckboxToggle(s)}
-                                sx={{
-                                  p: 0,
-                                  width: "35px",
-                                  height: "35px",
-                                  "& .MuiSvgIcon-root": { fontSize: "25px" },
-                                  color: "#000",
-                                  "&.Mui-checked": { color: mainButtonColor },
-                                }}
-                              />
+                              <Tooltip
+                                title={
+                                  isTaggedInOtherSection
+                                    ? `Already tagged in ${getStudentSectionLabel(s)}. Click to move with confirmation.`
+                                    : ""
+                                }
+                              >
+                                <Checkbox
+                                  checked={isTagged}
+                                  indeterminate={Boolean(isTaggedInOtherSection)}
+                                  disabled={actionLoading || !insertSection}
+                                  onChange={() => handleCheckboxToggle(s)}
+                                  sx={{
+                                    p: 0,
+                                    width: "35px",
+                                    height: "35px",
+                                    "& .MuiSvgIcon-root": { fontSize: "25px" },
+                                    color: isTaggedInOtherSection ? "#f57c00" : "#000",
+                                    "&.Mui-checked": { color: mainButtonColor },
+                                    "&.MuiCheckbox-indeterminate": { color: "#f57c00" },
+                                  }}
+                                />
+                              </Tooltip>
                             )}
                           </TableCell>
 
-                          <TableCell sx={{ ...tdStyle, color: "#888", border: `1px solid ${borderColor}` }}>{idx + 1}</TableCell>
+                          <TableCell sx={{ ...tdStyle, color: "#888", border: `1px solid ${borderColor}` }}>{rowIndex + 1}</TableCell>
                           <TableCell sx={{ ...tdStyle, border: `1px solid ${borderColor}` }}>{s.student_number}</TableCell>
                           <TableCell sx={{ ...tdStyle, border: `1px solid ${borderColor}` }}>
                             {s.last_name}, {s.first_name} {s.middle_name || ""}
@@ -1005,9 +1276,41 @@ const DepartmentSectionTagging = () => {
                           <TableCell sx={{ ...tdStyle, border: `1px solid ${borderColor}` }}>
                             {s.year_level_description || s.year_level}
                           </TableCell>
+                          <TableCell sx={{ ...tdStyle, border: `1px solid ${borderColor}` }}>
+                            {currentSectionId ? (
+                              <Chip
+                                label={getStudentSectionLabel(s)}
+                                size="small"
+                                sx={{
+                                  backgroundColor: isTagged ? "#e8f5e9" : "#fff3e0",
+                                  color: isTagged ? "#2e7d32" : "#e65100",
+                                  fontWeight: 600,
+                                  fontSize: "11px",
+                                  height: "22px",
+                                  border: `1px solid ${isTagged ? "#2e7d32" : "#e65100"}`,
+                                }}
+                              />
+                            ) : (
+                              "Not tagged"
+                            )}
+                          </TableCell>
                         </TableRow>
                       );
-                    })
+                      })}
+
+                      {virtualCurriculumStudents.bottomSpacerHeight > 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={7}
+                            sx={{
+                              p: 0,
+                              border: "none",
+                              height: `${virtualCurriculumStudents.bottomSpacerHeight}px`,
+                            }}
+                          />
+                        </TableRow>
+                      )}
+                    </>
                   )}
                 </TableBody>
               </Table>
@@ -1022,7 +1325,7 @@ const DepartmentSectionTagging = () => {
               Tagged Students
             </Typography>
             <Chip
-              label={filteredEnrolledStudents.length}
+              label={sectionRefreshing ? "..." : filteredEnrolledStudents.length}
               size="small"
               sx={{
                 backgroundColor: "#e3f2fd",
@@ -1035,7 +1338,11 @@ const DepartmentSectionTagging = () => {
           </Box>
 
           <Paper elevation={0} sx={{ border: `1px solid ${borderColor}`, overflow: "hidden" }}>
-            <TableContainer>
+            <TableContainer
+              ref={enrolledTableRef}
+              sx={{ maxHeight: VIRTUAL_TABLE_HEIGHT, overflowY: "auto" }}
+              onScroll={(event) => setEnrolledScrollTop(event.currentTarget.scrollTop)}
+            >
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
@@ -1045,23 +1352,49 @@ const DepartmentSectionTagging = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filteredEnrolledStudents.length === 0 ? (
+                  {sectionRefreshing ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={7}
+                        sx={{ textAlign: "center", py: 4, color: "#777", fontSize: "13px" }}
+                      >
+                        Loading tagged students...
+                      </TableCell>
+                    </TableRow>
+                  ) : filteredEnrolledStudents.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={7}
                         sx={{ textAlign: "center", py: 4, color: "#aaa", fontSize: "13px" }}
                       >
-                        {studentSearchQuery ? "No tagged students match your search" : "No tagged students yet"}
+                        {debouncedStudentSearchQuery ? "No tagged students match your search" : "No tagged students yet"}
                       </TableCell>
                     </TableRow>
                   ) : (
-                    filteredEnrolledStudents.map((s, idx) => (
+                    <>
+                      {virtualEnrolledStudents.topSpacerHeight > 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={7}
+                            sx={{
+                              p: 0,
+                              border: "none",
+                              height: `${virtualEnrolledStudents.topSpacerHeight}px`,
+                            }}
+                          />
+                        </TableRow>
+                      )}
+
+                      {virtualEnrolledStudents.items.map((s, idx) => {
+                        const rowIndex = virtualEnrolledStudents.startIndex + idx;
+
+                        return (
                       <TableRow
                         key={s.student_number}
-                        sx={{ "&:hover": { backgroundColor: "#fff8e1" } }}
+                        sx={{ height: `${VIRTUAL_ROW_HEIGHT}px`, "&:hover": { backgroundColor: "#fff8e1" } }}
                       >
                         <TableCell sx={{ ...tdStyle, color: "#888", width: "36px", border: `1px solid ${borderColor}` }}>
-                          {idx + 1}
+                          {rowIndex + 1}
                         </TableCell>
                         <TableCell sx={{ ...tdStyle, border: `1px solid ${borderColor}` }}>{s.student_number}</TableCell>
                         <TableCell sx={{ ...tdStyle, border: `1px solid ${borderColor}` }}>
@@ -1111,7 +1444,22 @@ const DepartmentSectionTagging = () => {
                           </Button>
                         </TableCell>
                       </TableRow>
-                    ))
+                        );
+                      })}
+
+                      {virtualEnrolledStudents.bottomSpacerHeight > 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={7}
+                            sx={{
+                              p: 0,
+                              border: "none",
+                              height: `${virtualEnrolledStudents.bottomSpacerHeight}px`,
+                            }}
+                          />
+                        </TableRow>
+                      )}
+                    </>
                   )}
                 </TableBody>
               </Table>
@@ -1121,6 +1469,51 @@ const DepartmentSectionTagging = () => {
       </Box>
 
       {/* ── Snackbar ───────────────────────────────────────────────────────── */}
+      <Dialog
+        open={Boolean(pendingSectionMove)}
+        onClose={() => setPendingSectionMove(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 700, color: "#e65100" }}>
+          Student Already Tagged
+        </DialogTitle>
+        <DialogContent>
+          <Typography sx={{ fontSize: "14px", color: "#333" }}>
+            Student {pendingSectionMove?.student_number} is already tagged in{" "}
+            <strong>{pendingSectionMove ? getStudentSectionLabel(pendingSectionMove) : ""}</strong>.
+            Do you want to move this student to <strong>{insertSectionLabel}</strong>?
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => setPendingSectionMove(null)}
+            variant="outlined"
+            sx={{ textTransform: "none", fontWeight: 600 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={async () => {
+              const studentToMove = pendingSectionMove;
+              setPendingSectionMove(null);
+              if (studentToMove) {
+                await tagStudent(studentToMove, { movingFromOtherSection: true });
+              }
+            }}
+            variant="contained"
+            sx={{
+              backgroundColor: mainButtonColor,
+              textTransform: "none",
+              fontWeight: 600,
+              "&:hover": { backgroundColor: mainButtonColor, opacity: 0.88 },
+            }}
+          >
+            Move Student
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Snackbar
         open={snackbar.open}
         autoHideDuration={3500}

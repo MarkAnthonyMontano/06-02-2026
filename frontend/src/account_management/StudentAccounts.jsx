@@ -299,8 +299,11 @@ export default function StudentAccounts() {
           message: res.data.message || "Failed to save student account",
           severity: "error",
         });
+        
         return false;
       }
+
+      localStorage.setItem("force_password_change", "true");
 
       setSelectedPerson((prev) => ({
         ...prev,

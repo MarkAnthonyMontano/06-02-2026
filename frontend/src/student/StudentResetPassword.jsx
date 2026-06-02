@@ -12,42 +12,42 @@ import {
 import API_BASE_URL from "../apiConfig";
 
 const passwordRules = [
-  { label: "Minimum of 8 characters",                    test: (pw) => pw.length >= 8 },
-  { label: "At least one lowercase letter (e.g. abc)",   test: (pw) => /[a-z]/.test(pw) },
-  { label: "At least one uppercase letter (e.g. ABC)",   test: (pw) => /[A-Z]/.test(pw) },
-  { label: "At least one number (e.g. 123)",             test: (pw) => /\d/.test(pw) },
+  { label: "Minimum of 8 characters", test: (pw) => pw.length >= 8 },
+  { label: "At least one lowercase letter (e.g. abc)", test: (pw) => /[a-z]/.test(pw) },
+  { label: "At least one uppercase letter (e.g. ABC)", test: (pw) => /[A-Z]/.test(pw) },
+  { label: "At least one number (e.g. 123)", test: (pw) => /\d/.test(pw) },
   { label: "At least one special character (! # $ ^ * @)", test: (pw) => /[!#$^*@]/.test(pw) },
 ];
 
 const StudentResetPassword = () => {
   const settings = useContext(SettingsContext);
 
-  const [titleColor,      setTitleColor]      = useState("#000000");
-  const [subtitleColor,   setSubtitleColor]   = useState("#555555");
-  const [borderColor,     setBorderColor]     = useState("#000000");
+  const [titleColor, setTitleColor] = useState("#000000");
+  const [subtitleColor, setSubtitleColor] = useState("#555555");
+  const [borderColor, setBorderColor] = useState("#000000");
   const [mainButtonColor, setMainButtonColor] = useState("#1976d2");
 
   useEffect(() => {
     if (!settings) return;
-    if (settings.title_color)       setTitleColor(settings.title_color);
-    if (settings.subtitle_color)    setSubtitleColor(settings.subtitle_color);
-    if (settings.border_color)      setBorderColor(settings.border_color);
+    if (settings.title_color) setTitleColor(settings.title_color);
+    if (settings.subtitle_color) setSubtitleColor(settings.subtitle_color);
+    if (settings.border_color) setBorderColor(settings.border_color);
     if (settings.main_button_color) setMainButtonColor(settings.main_button_color);
   }, [settings]);
 
-  const [currentPassword,  setCurrentPassword]  = useState("");
-  const [newPassword,      setNewPassword]      = useState("");
-  const [confirmPassword,  setConfirmPassword]  = useState("");
-  const [validations,      setValidations]      = useState([]);
-  const [showPassword,     setShowPassword]     = useState({ current: false, new: false, confirm: false });
-  const [snack,            setSnack]            = useState({ open: false, message: "", severity: "success" });
-  const [otpRequired,      setOtpRequired]      = useState(true);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [validations, setValidations] = useState([]);
+  const [showPassword, setShowPassword] = useState({ current: false, new: false, confirm: false });
+  const [snack, setSnack] = useState({ open: false, message: "", severity: "success" });
+  const [otpRequired, setOtpRequired] = useState(true);
 
   // ── Auth guard ──
   useEffect(() => {
     const storedUser = localStorage.getItem("email");
     const storedRole = localStorage.getItem("role");
-    const storedID   = localStorage.getItem("person_id");
+    const storedID = localStorage.getItem("person_id");
     if (!(storedUser && storedRole && storedID && storedRole === "student")) {
       window.location.href = "/login";
     }
@@ -95,6 +95,11 @@ const StudentResetPassword = () => {
       const response = await axios.post(`${API_BASE_URL}/student-change-password`, {
         person_id, currentPassword, newPassword,
       });
+
+      // ✅ Only runs on success — unlocks the sidebar immediately
+      localStorage.removeItem("force_password_change");
+      window.dispatchEvent(new Event("password_changed"));
+      
       setSnack({ open: true, message: response.data.message, severity: "success" });
       setCurrentPassword(""); setNewPassword(""); setConfirmPassword("");
     } catch (err) {
@@ -172,8 +177,8 @@ const StudentResetPassword = () => {
                       top: 3, left: 3, padding: 0, color: "black",
                       "&.Mui-checked": { transform: "translateX(40px)", color: "black" },
                     },
-                    "& .MuiSwitch-thumb":  { width: 44, height: 44 },
-                    "& .MuiSwitch-track":  { borderRadius: 10 },
+                    "& .MuiSwitch-thumb": { width: 44, height: 44 },
+                    "& .MuiSwitch-track": { borderRadius: 10 },
                   }}
                 />
               }
@@ -188,7 +193,7 @@ const StudentResetPassword = () => {
           <form onSubmit={handleUpdate}>
             {[
               { key: "current", label: "Current Password", value: currentPassword, onChange: setCurrentPassword },
-              { key: "new",     label: "New Password",     value: newPassword,     onChange: setNewPassword },
+              { key: "new", label: "New Password", value: newPassword, onChange: setNewPassword },
               { key: "confirm", label: "Confirm Password", value: confirmPassword, onChange: setConfirmPassword },
             ].map(({ key, label, value, onChange }) => (
               <Box mb={2} key={key}>
@@ -223,7 +228,7 @@ const StudentResetPassword = () => {
                   <ListItemIcon sx={{ minWidth: 32 }}>
                     {validations[i]
                       ? <CheckCircle sx={{ color: "green", fontSize: 18 }} />
-                      : <Cancel      sx={{ color: "red",   fontSize: 18 }} />}
+                      : <Cancel sx={{ color: "red", fontSize: 18 }} />}
                   </ListItemIcon>
                   <ListItemText primary={rule.label} primaryTypographyProps={{ fontSize: 12 }} />
                 </ListItem>

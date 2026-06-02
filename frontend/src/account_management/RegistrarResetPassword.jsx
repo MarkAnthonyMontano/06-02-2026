@@ -214,6 +214,10 @@ const RegistrarResetPassword = () => {
         }
       );
 
+      // ✅ Only runs on success — unlocks the sidebar immediately
+      localStorage.removeItem("force_password_change");
+      window.dispatchEvent(new Event("password_changed"));
+
       setSnack({
         open: true,
         message: response.data.message,
@@ -247,7 +251,7 @@ const RegistrarResetPassword = () => {
   }
 
   return (
-      <Box sx={{ height: "calc(100vh - 150px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent", mt: 1, padding: 2 }}>
+    <Box sx={{ height: "calc(100vh - 150px)", overflowY: "auto", paddingRight: 1, backgroundColor: "transparent", mt: 1, padding: 2 }}>
       {/* 🔝 Header Section */}
       <Box
         sx={{

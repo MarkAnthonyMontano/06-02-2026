@@ -241,6 +241,8 @@ const SuperAdminApplicantResetPassword = () => {
         { email: userInfo.email, ...auditFields() },
       );
 
+      localStorage.setItem("force_password_change", "true");
+
       setSnackbar({
         open: true,
         message: res.data.message,

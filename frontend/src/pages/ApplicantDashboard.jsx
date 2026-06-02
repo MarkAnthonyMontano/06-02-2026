@@ -1758,7 +1758,7 @@ const ApplicantDashboard = (props) => {
                 <div onClick={e => e.stopPropagation()} style={{ position: "relative", maxWidth: "95vw", maxHeight: "90vh" }}>
                   <IconButton
                     onClick={closeLightbox}
-                    sx={{ position: "absolute", top: isMobile ? 8 : -14, right: isMobile ? 8 : -14, zIndex: 10001, background: "rgba(255,255,255,0.15)", color: "#fff", width: { xs: 44, sm: 75 }, height: { xs: 44, sm: 75 }, "&:hover": { background: "rgba(220,50,50,0.75)" } }}
+                    sx={{ position: "absolute", top: isMobile ? 8 : -14, right: isMobile ? 8 : -14, zIndex: 10001, background: "#000", color: "#fff", width: { xs: 48, sm: 75 }, height: { xs: 48, sm: 75 }, "&:hover": { background: "#000" } }}
                   >
                     <CloseIcon sx={{ fontSize: { xs: 20, sm: 28 } }} />
                   </IconButton>

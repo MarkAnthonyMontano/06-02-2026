@@ -184,6 +184,9 @@ const SuperAdminFacultyResetPassword = () => {
         },
       );
 
+      localStorage.setItem("force_password_change", "true");
+
+
       setSnackbar({
         open: true,
         message: res.data.message,

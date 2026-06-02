@@ -280,6 +280,11 @@ const LoginEnrollment = ({ setIsAuthenticated }) => {
 
       setSnack({ open: true, message: displayMsg, severity: "error" });
 
+   if (res.data.force_password_change) {
+  localStorage.setItem("force_password_change", "true");
+} else {
+  localStorage.removeItem("force_password_change");
+}
       // 429 — lock only this specific email
       if (
         data?.remainingSeconds ||
@@ -308,6 +313,8 @@ const LoginEnrollment = ({ setIsAuthenticated }) => {
       localStorage.setItem("department", tempLoginData.department || "");
       localStorage.setItem("employee_id", tempLoginData.employee_id);
       localStorage.setItem("curriculum_id", tempLoginData.curriculum_id || "");
+
+
 
       setIsAuthenticated(true);
       setTimeout(() => {

@@ -267,13 +267,12 @@ const Login = ({ setIsAuthenticated }) => {
     return isValid;
   };
 
-  const handleLogin = async () => {
+const handleLogin = async () => {
     if (!isFormValid()) {
       setSnack({ open: true, message: "Please fill in all required fields", severity: "warning" });
       return;
     }
 
-    // Re-check localStorage for this specific email in case of reload
     const stillLocked = getLockoutRemaining(email);
     if (stillLocked > 0) {
       if (!isLocked) {
@@ -296,7 +295,6 @@ const Login = ({ setIsAuthenticated }) => {
         { headers: { "Content-Type": "application/json" } }
       );
 
-      // 2xx but server says locked (shouldn't happen with new backend, but guard it)
       if (response.data.locked) {
         const secs = response.data.remainingSeconds ?? 180;
         setSnack({ open: true, message: response.data.message, severity: "error" });
@@ -330,6 +328,13 @@ const Login = ({ setIsAuthenticated }) => {
       localStorage.setItem("birthOfDate", birthDate);
       localStorage.setItem("age", calculateAge(birthDate));
 
+      // ✅ Correct place — only runs on confirmed success
+      if (response.data.force_password_change) {
+        localStorage.setItem("force_password_change", "true");
+      } else {
+        localStorage.removeItem("force_password_change");
+      }
+
       setSnack({ open: true, message: "Login Successfully", severity: "success" });
       setIsAuthenticated(true);
 
@@ -351,7 +356,7 @@ const Login = ({ setIsAuthenticated }) => {
 
       setSnack({ open: true, message: displayMsg, severity: "error" });
 
-      // 429 — lock this specific email
+      // ✅ No force_password_change here — catch block has no access to response data
       if (
         data?.remainingSeconds ||
         message.toLowerCase().includes("too many") ||
@@ -462,7 +467,7 @@ const Login = ({ setIsAuthenticated }) => {
               <span>{isLocked ? `Locked (${lockTimer}s)` : "Log In"}</span>
             </div>
 
-            
+
             {/* Forgot Password */}
             <div className="LinkContainer">
               <span><Link to="/applicant_forgot_password">Forgot your password</Link></span>

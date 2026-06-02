@@ -633,16 +633,17 @@ const Register = () => {
       setSnack({ open: true, message: "Passwords do not match!", severity: "error" });
       return;
     }
+    const normalizedEmail = usersData.email.trim().toLowerCase();
     setIsSubmitting(true);
     try {
       await axios.post(`${API_BASE_URL}/auth/check-registration-duplicate`, {
-        email: usersData.email,
+        email: normalizedEmail,
         firstName,
         lastName,
         birthday,
       });
-      await axios.post(`${API_BASE_URL}/auth/request-otp`, { email: usersData.email, audit_log_db: "db" });
-      setTempEmail(usersData.email);
+      await axios.post(`${API_BASE_URL}/auth/request-otp`, { email: normalizedEmail, audit_log_db: "db" });
+      setTempEmail(normalizedEmail);
       setOtp(["", "", "", "", "", ""]);
       setShowOtpModal(true);
       startResendTimer();
@@ -746,7 +747,7 @@ const Register = () => {
     setLoadingOtp(true);
     try {
       const response = await axios.post(`${API_BASE_URL}/auth/register`, {
-        ...usersData, campus: branchId, lastName, firstName, middleName, birthday,
+        ...usersData, email: tempEmail || usersData.email.trim().toLowerCase(), campus: branchId, lastName, firstName, middleName, birthday,
         academicProgram, applyingAs, program: selectedCurriculum,
         active_school_year_id: activeSchoolYearId, otp: otpValue, audit_log_db: "db",
       });
