@@ -77,7 +77,11 @@ const ApplicantForgotPassword = () => {
     if (!socket.current) return;
     const handler = (data) => {
       setSnack({ open: true, message: data.message, severity: data.success ? "success" : "error" });
-      if (data.success) { setResetSent(true); setCooldown(60); }
+      if (data.success) {
+        localStorage.setItem("pending_force_password_change", "true"); // ✅ different key
+        setResetSent(true);
+        setCooldown(60);
+      }
     };
     socket.current.on("password-reset-result-applicant", handler);
     return () => socket.current.off("password-reset-result-applicant", handler);

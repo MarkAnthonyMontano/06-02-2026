@@ -267,7 +267,7 @@ const Login = ({ setIsAuthenticated }) => {
     return isValid;
   };
 
-const handleLogin = async () => {
+  const handleLogin = async () => {
     if (!isFormValid()) {
       setSnack({ open: true, message: "Please fill in all required fields", severity: "warning" });
       return;
@@ -328,13 +328,18 @@ const handleLogin = async () => {
       localStorage.setItem("birthOfDate", birthDate);
       localStorage.setItem("age", calculateAge(birthDate));
 
-      // ✅ Correct place — only runs on confirmed success
       if (response.data.force_password_change) {
         localStorage.setItem("force_password_change", "true");
       } else {
         localStorage.removeItem("force_password_change");
       }
 
+      // ✅ ADD THIS — check pending flag from forgot password flow
+      if (localStorage.getItem("pending_force_password_change") === "true") {
+        localStorage.setItem("force_password_change", "true");
+        localStorage.removeItem("pending_force_password_change");
+      }
+      
       setSnack({ open: true, message: "Login Successfully", severity: "success" });
       setIsAuthenticated(true);
 
